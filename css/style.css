@@ -752,9 +752,9 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 .gallery-head { margin-top: 2.8rem; }
 .gallery-head h3 { font-size: 1.6rem; margin-bottom: 0.5rem; }
 .gallery-head p { color: var(--ink-soft); max-width: 62ch; }
-.room-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; margin-top: 1.4rem; }
+.room-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; margin-top: 1.4rem; }
 .room-shot {
-  position: relative; margin: 0; overflow: hidden;
+  position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3;
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--ink);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -769,10 +769,6 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
   font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.18em;
   text-transform: uppercase; color: #F4F1EA;
 }
-.shot-a { grid-column: 1; grid-row: 1; aspect-ratio: 4 / 3; }
-.shot-b { grid-column: 2; grid-row: 1; aspect-ratio: 4 / 3; }
-.shot-c { grid-column: 1 / 3; grid-row: 2; aspect-ratio: 8 / 3; }
-.shot-mural { grid-column: 3; grid-row: 1 / 3; }
 
 /* Habitaciones con fotografía del destino (imágenes de los lugares, no de las habitaciones) */
 .room-card.room-photo {
@@ -869,11 +865,7 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 
 @media (max-width: 960px) {
   .hotel-grid, .location-grid, .reserve-layout { grid-template-columns: 1fr; gap: 2rem; }
-  .room-gallery { grid-template-columns: repeat(2, 1fr); }
-  .shot-a { grid-column: 1; grid-row: 1; }
-  .shot-b { grid-column: 2; grid-row: 1; }
-  .shot-c { grid-column: 1 / 3; grid-row: 2; }
-  .shot-mural { grid-column: 1 / 3; grid-row: 3; aspect-ratio: 1177 / 1880; width: min(380px, 100%); justify-self: center; }
+  .room-gallery { gap: 1rem; }
   .nav-links { gap: 0.85rem; }
   .nav-links a:not(.btn) { font-size: 0.7rem; letter-spacing: 0.1em; }
 
@@ -979,9 +971,6 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 
 @media (max-width: 760px) {
   .room-gallery { grid-template-columns: 1fr; }
-  .shot-a, .shot-b, .shot-c, .shot-mural { grid-column: auto; grid-row: auto; }
-  .shot-a, .shot-b, .shot-c { aspect-ratio: 4 / 3; }
-  .shot-mural { aspect-ratio: 1177 / 1880; width: min(380px, 100%); justify-self: center; }
   /* backdrop-filter crea containing block: atrapa el overlay fixed dentro del header */
   .nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .nav-toggle { display: flex; position: relative; z-index: 101; }
