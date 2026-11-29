@@ -66,6 +66,21 @@ MIN_FORM_SECONDS = 3          # time trap: menos que esto = bot
 MAX_FORM_SECONDS = 2 * 3600   # formulario abierto más de 2 h = token viejo
 CSRF_TTL = 600                # 10 minutos
 MAX_BODY = 64 * 1024          # 64 KB
+MAX_BODY_TRABAJO = 6 * 1024 * 1024   # multipart con CV (empleo)
+MAX_CV_SIZE = 5 * 1024 * 1024
+SUBMISSIONS_DIR = DATA_DIR / "submissions"
+SOLICITUD_LIMITS = {
+    "nombre": 120, "area_estudio": 100, "telefono": 9,
+    "email": 100, "residencia": 150, "pregunta_situacional": 1500,
+    "detalle_exp_atencion": 500, "detalle_idiomas": 150,
+}
+SOLICITUD_ENUMS = {
+    "sexo": {"masculino", "femenino"},
+    "nivel_academico": {"bachillerato", "pasante", "licenciatura"},
+    "manejo_ofimatica": {"basico", "intermedio", "avanzado"},
+    "exp_atencion": {"si", "no"}, "exp_cuadre_caja": {"si", "no"},
+    "disponibilidad_rotativa": {"si", "no"}, "idiomas": {"si", "no"},
+}
 MAX_NOCHES = 30
 RATE_LIMIT = 5                # reservas por IP por hora
 RATE_WINDOW = 3600
@@ -111,6 +126,32 @@ def init_db():
         )
     """)
     db.execute("CREATE INDEX IF NOT EXISTS idx_reservas_estado ON reservas(estado)")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS solicitudes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL,
+            sexo TEXT NOT NULL,
+            edad INTEGER NOT NULL,
+            nivel_academico TEXT NOT NULL,
+            area_estudio TEXT NOT NULL,
+            manejo_ofimatica TEXT NOT NULL,
+            exp_atencion TEXT NOT NULL,
+            detalle_exp_atencion TEXT,
+            exp_cuadre_caja TEXT NOT NULL,
+            disponibilidad_rotativa TEXT NOT NULL,
+            idiomas TEXT NOT NULL,
+            detalle_idiomas TEXT,
+            pregunta_situacional TEXT NOT NULL,
+            telefono TEXT NOT NULL,
+            email TEXT NOT NULL,
+            residencia TEXT NOT NULL,
+            cv_path TEXT,
+            ip TEXT,
+            created_at TEXT DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    SUBMISSIONS_DIR.mkdir(parents=True, exist_ok=True)
+    SUBMISSIONS_DIR.chmod(0o700)
     db.commit()
 
 # ---------------------------------------------------------------------------
@@ -280,6 +321,7 @@ PAGES = {
     "/": "index.html",
     "/reservar": "reservar.html",
     "/preguntas": "preguntas.html",
+    "/trabajo": "trabajo.html",
     "/admin-reservas": "admin.html",
 }
 STATIC_PREFIXES = ("css/", "js/", "assets/")
@@ -289,6 +331,94 @@ SEO_FILES = {
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json; charset=utf-8"),
 }
 BLOCKED_PARTS = {"data", "submissions", "__pycache__", ".git"}
+
+def parse_multipart(body, content_type):
+    """Multipart acotado: boundary 16-200 chars, <=40 partes/campos, 1 archivo.
+    El filename del usuario se ignora: el servidor genera el nombre del CV."""
+    boundary = None
+    for part in content_type.split(";"):
+        part = part.strip()
+        if part.lower().startswith("boundary="):
+            boundary = part[9:].strip().strip('"')
+            break
+    if not boundary or not 16 <= len(boundary) <= 200:
+        raise ValueError("boundary inválido")
+    parts = body.split(b"--" + boundary.encode("utf-8"))
+    if len(parts) > 42:
+        raise ValueError("demasiadas partes")
+    fields, files = {}, []
+    for raw in parts[1:]:
+        if raw.startswith(b"--"):
+            break
+        if b"\r\n\r\n" in raw:
+            head, payload = raw.split(b"\r\n\r\n", 1)
+        elif b"\n\n" in raw:
+            head, payload = raw.split(b"\n\n", 1)
+        else:
+            continue
+        # terminador MIME exacto (rstrip corrompería los bytes finales del PDF)
+        if payload.endswith(b"\r\n"):
+            payload = payload[:-2]
+        elif payload.endswith(b"\n"):
+            payload = payload[:-1]
+        head_text = head.decode("utf-8", errors="replace")
+        disp = re.search(r"Content-Disposition:\s*form-data;\s*(.*)",
+                         head_text, re.IGNORECASE)
+        if not disp:
+            continue
+        params = {}
+        for pair in disp.group(1).split(";"):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                params[k.strip().lower()] = v.strip().strip('"')
+        name = params.get("name", "")
+        if not name or len(name) > 64:
+            continue
+        if "filename" in params:
+            if len(files) >= 1:
+                raise ValueError("solo se admite un archivo")
+            files.append({"name": name, "data": payload})
+        else:
+            if len(fields) >= 40:
+                raise ValueError("demasiados campos")
+            fields[name] = payload.decode("utf-8", errors="replace")
+    return fields, files
+
+
+def validar_solicitud(f):
+    datos = {}
+    for campo, limite in SOLICITUD_LIMITS.items():
+        valor = _clean_text(f.get(campo), limite)
+        if campo in ("detalle_exp_atencion", "detalle_idiomas"):
+            datos[campo] = valor
+            continue
+        if not valor:
+            return None, f"El campo «{campo}» es obligatorio."
+        datos[campo] = valor
+    for campo, opciones in SOLICITUD_ENUMS.items():
+        valor = _clean_text(f.get(campo), 30).lower()
+        if valor not in opciones:
+            return None, f"Valor inválido en «{campo}»."
+        datos[campo] = valor
+    if datos["exp_atencion"] == "si" and not datos["detalle_exp_atencion"]:
+        return None, "Detalle su experiencia en atención al cliente."
+    if datos["idiomas"] == "si" and not datos["detalle_idiomas"]:
+        return None, "Indique qué idiomas domina."
+    try:
+        edad = int(str(f.get("edad", "")).strip())
+    except (TypeError, ValueError):
+        return None, "La edad debe ser un número."
+    if not 18 <= edad <= 99:
+        return None, "La edad debe estar entre 18 y 99 años."
+    datos["edad"] = edad
+    tel = re.sub(r"\D", "", str(f.get("telefono", "")))
+    if len(tel) != 8:
+        return None, "El teléfono debe tener 8 dígitos (XXXX-XXXX)."
+    datos["telefono"] = "+504 " + tel[:4] + "-" + tel[4:]
+    if not EMAIL_RE.match(datos["email"]):
+        return None, "El correo electrónico no es válido."
+    return datos, None
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "HotelPrincipe/1.0"
@@ -369,6 +499,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/csrf":
             return self.json_ok({"ok": True, "token": issue_csrf()})
 
+        if path == "/api/admin/solicitudes":
+            return self.admin_solicitudes(query)
+        if path == "/api/admin/solicitudes/cv":
+            return self.admin_cv(query)
         if path == "/api/admin/reservas":
             return self.admin_list(query)
 
@@ -412,6 +546,20 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", 0))
         except ValueError:
             length = 0
+
+        if path == "/api/trabajo":
+            ctype = self.headers.get("Content-Type", "")
+            if not ctype.lower().startswith("multipart/form-data"):
+                return self.json_error(400, "Solicitud inválida.")
+            if length <= 0 or length > MAX_BODY_TRABAJO:
+                return self.json_error(400, "Solicitud inválida o archivo demasiado grande.")
+            raw = self.rfile.read(length)
+            try:
+                fields, files = parse_multipart(raw, ctype)
+            except ValueError:
+                return self.json_error(400, "Solicitud inválida.")
+            return self.crear_solicitud(fields, files)
+
         if length <= 0 or length > MAX_BODY:
             return self.json_error(400, "Solicitud inválida.")
         raw = self.rfile.read(length)
@@ -421,7 +569,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_error(400, "Solicitud inválida.")
         if not isinstance(fields, dict):
             return self.json_error(400, "Solicitud inválida.")
-
         if path == "/api/reservas":
             return self.crear_reserva(fields)
         if path == "/api/admin/reservas/estado":
@@ -485,6 +632,62 @@ class Handler(BaseHTTPRequestHandler):
             "message": "Solicitud de reserva recibida. El hotel le contactará para confirmar disponibilidad.",
         })
 
+    # -- lógica de empleo -----------------------------------------------------
+    def crear_solicitud(self, fields, files):
+        ip = self.client_address[0]
+        if _clean_text(fields.get("website"), 200):
+            return self.silent_reject()
+        try:
+            elapsed = time.time() - float(fields.get("_load_time"))
+        except (TypeError, ValueError):
+            return self.silent_reject()
+        if elapsed < MIN_FORM_SECONDS or elapsed > MAX_FORM_SECONDS:
+            return self.silent_reject()
+        if not consume_csrf(fields.get("csrf_token")):
+            return self.silent_reject()
+        if rate_limited(ip):
+            return self.json_error(429, "Ha enviado varias solicitudes en poco tiempo. Espere unos minutos o contáctenos por teléfono.")
+        datos, error = validar_solicitud(fields)
+        if error:
+            return self.json_error(422, error)
+        cvs = [x for x in files if x["name"] == "cv"]
+        if len(cvs) != 1:
+            return self.json_error(422, "Adjunte su currículum en PDF.")
+        cv = cvs[0]["data"]
+        if not 0 < len(cv) <= MAX_CV_SIZE:
+            return self.json_error(422, "El PDF debe pesar como máximo 5 MB.")
+        if not cv.startswith(b"%PDF-"):
+            return self.json_error(422, "El archivo debe ser un PDF real (no solo extensión .pdf).")
+        db = get_db()
+        cur = db.execute(
+            """INSERT INTO solicitudes
+               (nombre, sexo, edad, nivel_academico, area_estudio, manejo_ofimatica,
+                exp_atencion, detalle_exp_atencion, exp_cuadre_caja,
+                disponibilidad_rotativa, idiomas, detalle_idiomas,
+                pregunta_situacional, telefono, email, residencia, cv_path, ip)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (datos["nombre"], datos["sexo"], datos["edad"], datos["nivel_academico"],
+             datos["area_estudio"], datos["manejo_ofimatica"], datos["exp_atencion"],
+             datos["detalle_exp_atencion"], datos["exp_cuadre_caja"],
+             datos["disponibilidad_rotativa"], datos["idiomas"], datos["detalle_idiomas"],
+             datos["pregunta_situacional"], datos["telefono"], datos["email"],
+             datos["residencia"], "", ip),
+        )
+        sid = cur.lastrowid
+        cv_file = SUBMISSIONS_DIR / f"CV_{sid}.pdf"
+        try:
+            cv_file.write_bytes(cv)
+            cv_file.chmod(0o600)
+        except OSError:
+            db.execute("DELETE FROM solicitudes WHERE id=?", (sid,))
+            db.commit()
+            return self.json_error(500, "No se pudo guardar el archivo. Intente de nuevo.")
+        db.execute("UPDATE solicitudes SET cv_path=? WHERE id=?", (f"CV_{sid}.pdf", sid))
+        db.commit()
+        print(f"[SOLICITUD] {sid} {datos['nivel_academico']}", flush=True)
+        self.json_ok({"ok": True, "id": sid,
+                      "message": "Solicitud recibida. El hotel le contactará si su perfil es seleccionado."})
+
     # -- administración -------------------------------------------------------
     def _check_admin_key(self, key):
         if not ADMIN_KEY:
@@ -494,6 +697,42 @@ class Handler(BaseHTTPRequestHandler):
             self.json_error(401, "Llave de administración incorrecta.")
             return False
         return True
+
+    def admin_solicitudes(self, query):
+        key = self.headers.get("X-Admin-Key") or (query.get("key") or [""])[0]
+        if not self._check_admin_key(key):
+            return
+        rows = get_db().execute(
+            "SELECT id, nombre, sexo, edad, nivel_academico, area_estudio,"
+            " manejo_ofimatica, exp_atencion, detalle_exp_atencion, exp_cuadre_caja,"
+            " disponibilidad_rotativa, idiomas, detalle_idiomas, pregunta_situacional,"
+            " telefono, email, residencia, cv_path, created_at"
+            " FROM solicitudes ORDER BY id DESC LIMIT 200"
+        ).fetchall()
+        self.json_ok({"ok": True, "total": len(rows),
+                      "solicitudes": [dict(r) for r in rows]})
+
+    def admin_cv(self, query):
+        key = self.headers.get("X-Admin-Key") or (query.get("key") or [""])[0]
+        if not self._check_admin_key(key):
+            return
+        try:
+            sid = int((query.get("id") or [""])[0])
+        except ValueError:
+            return self.json_error(400, "id inválido.")
+        row = get_db().execute(
+            "SELECT cv_path FROM solicitudes WHERE id=?", (sid,)).fetchone()
+        cv_file = SUBMISSIONS_DIR / f"CV_{sid}.pdf"
+        if not row or not row["cv_path"] or not cv_file.is_file():
+            return self.json_error(404, "CV no encontrado.")
+        data = cv_file.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header("Content-Disposition", f'attachment; filename="CV_{sid}.pdf"')
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
 
     def admin_list(self, query):
         key = self.headers.get("X-Admin-Key") or (query.get("key") or [""])[0]

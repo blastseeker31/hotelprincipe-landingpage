@@ -27,8 +27,8 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 MAX_BODY_SIZE = 6 * 1024 * 1024
 
 # ── Telegram notification config ──
-TG_TOKEN = "8876113209:AAHpVE4IxtPBfOxke9tvBXFK0Nz5FVVojjg"
-TG_CHAT_ID = "8205920091"
+TG_TOKEN = ""  # REVOCADO (401 verificado 2026-11-18). Literal retirado del árbol; persiste en historial git (token muerto).
+TG_CHAT_ID = ""  # Dato personal retirado del árbol.
 
 RATE_LIMIT_WINDOW = 60
 RATE_LIMIT_MAX = 5
