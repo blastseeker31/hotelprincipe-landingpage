@@ -59,6 +59,12 @@ PORT = int(cfg("PORT", "8090"))
 ADMIN_KEY = cfg("ADMIN_KEY", "")
 TG_TOKEN = cfg("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT = cfg("TELEGRAM_CHAT_ID", "")
+SMTP_HOST = cfg("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(cfg("SMTP_PORT", "587"))
+SMTP_USER = cfg("SMTP_USERNAME", "")
+SMTP_PASS = cfg("SMTP_APP_PASSWORD", "")
+MAIL_TO = cfg("MAIL_TO", "admin@hotelprincipelcb.com")
+MAIL_FROM_NAME = cfg("MAIL_FROM_NAME", "Hotel Príncipe")
 DATA_DIR = BASE_DIR / cfg("DATA_DIR", "data")
 DB_PATH = DATA_DIR / "reservas.sqlite3"
 
@@ -312,6 +318,67 @@ def notificar_telegram(datos, codigo):
         print(f"[TG] notificación enviada para {codigo}", flush=True)
     except Exception as exc:
         print(f"[TG] error enviando {codigo}: {exc}", flush=True)
+
+
+def notificar_email(asunto, lineas):
+    """Envía un correo plano al admin vía SMTP (Gmail STARTTLS). No bloquea."""
+    if not SMTP_USER or not SMTP_PASS:
+        print(f"[MAIL] no configurado — '{asunto}' queda solo en SQLite", flush=True)
+        return
+    import smtplib, ssl
+    from email.mime.text import MIMEText
+    from email.utils import formataddr
+    msg = MIMEText("\n".join(lineas), "plain", "utf-8")
+    msg["From"] = formataddr((MAIL_FROM_NAME, SMTP_USER))
+    msg["To"] = MAIL_TO
+    msg["Subject"] = asunto
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as srv:
+            srv.ehlo()
+            srv.starttls(context=ssl.create_default_context())
+            srv.ehlo()
+            srv.login(SMTP_USER, SMTP_PASS)
+            srv.sendmail(SMTP_USER, [MAIL_TO], msg.as_string())
+        print(f"[MAIL] enviado: {asunto}", flush=True)
+    except Exception as exc:
+        print(f"[MAIL] error '{asunto}': {exc}", flush=True)
+
+
+def notificar_reserva(datos, codigo):
+    lineas = [
+        "NUEVA RESERVA — Hotel Príncipe",
+        f"Código: {codigo}",
+        f"Nombre: {datos['nombre']}",
+        f"Teléfono: {datos['telefono']}",
+    ]
+    if datos["email"]:
+        lineas.append(f"Correo: {datos['email']}")
+    lineas += [
+        f"Llegada: {datos['fecha_llegada']}  |  Salida: {datos['fecha_salida']}  ({datos['noches']} noches)",
+        f"Habitaciones: {datos['habitaciones']}  |  Huéspedes: {datos['huespedes']}",
+    ]
+    if datos["mensaje"]:
+        lineas.append(f"Mensaje: {datos['mensaje']}")
+    notificar_email(f"Nueva reserva {codigo} — Hotel Príncipe", lineas)
+
+
+def notificar_solicitud(datos, sid):
+    lineas = [
+        "NUEVA SOLICITUD DE EMPLEO — Hotel Príncipe",
+        f"ID: {sid}",
+        f"Nombre: {datos['nombre']}",
+        f"Sexo: {datos['sexo']}  |  Edad: {datos['edad']}",
+        f"Nivel: {datos['nivel_academico']}  |  Área: {datos['area_estudio']}",
+        f"Ofimática: {datos['manejo_ofimatica']}",
+        f"Teléfono: +504 {datos['telefono']}",
+        f"Correo: {datos['email']}",
+        f"Residencia: {datos['residencia']}",
+        f"Exp. atención: {datos['exp_atencion']}  |  Cuadre caja: {datos['exp_cuadre_caja']}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Idiomas: {datos['idiomas']}",
+        f"Pregunta situacional: {datos['pregunta_situacional']}",
+        "El CV queda privado en el servidor; descárguelo desde el panel de administración con su llave.",
+    ]
+    notificar_email(f"Nueva solicitud de empleo #{sid} — Hotel Príncipe", lineas)
+
 
 # ---------------------------------------------------------------------------
 # Handler HTTP
@@ -618,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
         db.commit()
         print(f"[RESERVA] {codigo} {datos['fecha_llegada']}→{datos['fecha_salida']}", flush=True)
 
-        threading.Thread(target=notificar_telegram, args=(datos, codigo), daemon=True).start()
+        threading.Thread(target=notificar_reserva, args=(datos, codigo), daemon=True).start()
 
         self.json_ok({
             "ok": True,
@@ -685,6 +752,7 @@ class Handler(BaseHTTPRequestHandler):
         db.execute("UPDATE solicitudes SET cv_path=? WHERE id=?", (f"CV_{sid}.pdf", sid))
         db.commit()
         print(f"[SOLICITUD] {sid} {datos['nivel_academico']}", flush=True)
+        threading.Thread(target=notificar_solicitud, args=(datos, sid), daemon=True).start()
         self.json_ok({"ok": True, "id": sid,
                       "message": "Solicitud recibida. El hotel le contactará si su perfil es seleccionado."})
 
