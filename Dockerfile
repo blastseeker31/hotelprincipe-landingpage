@@ -5,7 +5,8 @@ COPY robots.txt sitemap.xml manifest.webmanifest ./
 COPY css/ css/
 COPY js/ js/
 COPY assets/ assets/
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data && useradd --uid 1000 --create-home appuser
 ENV HOST=0.0.0.0 PORT=8080
 EXPOSE 8080
+USER appuser
 CMD ["python3", "server.py"]

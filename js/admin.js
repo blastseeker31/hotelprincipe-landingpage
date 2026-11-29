@@ -1,5 +1,5 @@
 /* Hotel Príncipe — panel de administración de reservas
-   API: GET /api/admin/reservas?key=...  → {ok, reservas[], conteo{}}
+   API: GET /api/admin/reservas (header X-Admin-Key)  → {ok, reservas[], conteo{}}
         POST /api/admin/reservas/estado  → {key, codigo, estado} */
 (function () {
   "use strict";
@@ -49,6 +49,9 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove("visible"); }, 3200);
   }
   function api(url, opts) {
+    opts = opts || {};
+    var k = state.key || sessionStorage.getItem(KEY_STORAGE) || "";
+    opts.headers = Object.assign({ "X-Admin-Key": k }, opts.headers);
     return fetch(url, opts).then(function (r) {
       return r.json().then(function (d) { return { status: r.status, data: d }; });
     });
@@ -61,7 +64,7 @@
     var k = keyInput.value.trim();
     if (!k) return;
     gateAlert.classList.remove("visible");
-    api("/api/admin/reservas?key=" + encodeURIComponent(k))
+    api("/api/admin/reservas", { headers: { "X-Admin-Key": k } })
       .then(function (res) {
         if (res.data && res.data.ok) {
           state.key = k;
@@ -100,7 +103,7 @@
 
   function cargar(manual) {
     if (!state.key) return;
-    api("/api/admin/reservas?key=" + encodeURIComponent(state.key))
+    api("/api/admin/reservas")
       .then(function (res) {
         if (res.data && res.data.ok) {
           state.reservas = res.data.reservas || [];
@@ -232,7 +235,7 @@
   /* ---------- sesión persistida ---------- */
 
   if (state.key) {
-    api("/api/admin/reservas?key=" + encodeURIComponent(state.key))
+    api("/api/admin/reservas")
       .then(function (res) {
         if (res.data && res.data.ok) {
           state.reservas = res.data.reservas || [];

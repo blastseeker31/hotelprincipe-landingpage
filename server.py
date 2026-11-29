@@ -142,6 +142,9 @@ _rate_hits = {}     # ip -> [timestamps]
 def rate_limited(ip):
     now = time.time()
     with _rate_lock:
+        if len(_rate_hits) > 4096:
+            for dead in [k for k, v in _rate_hits.items() if not v or now - v[-1] >= RATE_WINDOW]:
+                _rate_hits.pop(dead, None)
         hits = [t for t in _rate_hits.get(ip, []) if now - t < RATE_WINDOW]
         if len(hits) >= RATE_LIMIT:
             _rate_hits[ip] = hits
@@ -291,11 +294,16 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "HotelPrincipe/1.0"
     protocol_version = "HTTP/1.1"
 
+    def version_string(self):
+        return "HotelPrincipe"
+
     # -- headers de seguridad en TODAS las respuestas -----------------------
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; "
@@ -305,12 +313,13 @@ class Handler(BaseHTTPRequestHandler):
             "img-src 'self' data:; "
             "frame-src https://www.google.com; "
             "connect-src 'self'; "
-            "base-uri 'self'; form-action 'self'"
+            "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         )
         super().end_headers()
 
     def log_message(self, fmt, *args):
-        print(f"[{self.log_date_time_string()}] {self.client_address[0]} {fmt % args}", flush=True)
+        line = re.sub(r"([?&])key=[^&\s\"']*", r"\1key=[REDACTED]", fmt % args)
+        print(f"[{self.log_date_time_string()}] {self.client_address[0]} {line}", flush=True)
 
     # -- helpers de respuesta -----------------------------------------------
     def _send(self, status, body, ctype="application/json; charset=utf-8", extra=None):
@@ -460,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
              datos["habitaciones"], datos["huespedes"], datos["mensaje"], ip),
         )
         db.commit()
-        print(f"[RESERVA] {codigo} {datos['nombre']} {datos['fecha_llegada']}→{datos['fecha_salida']}", flush=True)
+        print(f"[RESERVA] {codigo} {datos['fecha_llegada']}→{datos['fecha_salida']}", flush=True)
 
         threading.Thread(target=notificar_telegram, args=(datos, codigo), daemon=True).start()
 
@@ -487,7 +496,8 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def admin_list(self, query):
-        if not self._check_admin_key((query.get("key") or [""])[0]):
+        key = self.headers.get("X-Admin-Key") or (query.get("key") or [""])[0]
+        if not self._check_admin_key(key):
             return
         estado = (query.get("estado") or [""])[0]
         db = get_db()
