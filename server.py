@@ -25,10 +25,14 @@ import sqlite3
 import threading
 import time
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+
+# Honduras (America/Tegucigalpa) es UTC-6 todo el año, sin horario de verano.
+# El contenedor corre en UTC; "hoy" debe calcularse en hora local de Honduras.
+HN_TZ = timezone(timedelta(hours=-6))
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -241,7 +245,7 @@ def validar_reserva(f):
         salida = date.fromisoformat(salida_s)
     except ValueError:
         return None, "Seleccione fechas de llegada y salida válidas."
-    hoy = date.today()
+    hoy = datetime.now(HN_TZ).date()
     if llegada < hoy:
         return None, "La fecha de llegada no puede ser anterior a hoy."
     if salida <= llegada:
