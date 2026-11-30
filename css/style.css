@@ -1009,30 +1009,39 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
   .aside-card .btn { display: flex; width: 100%; margin-top: 0.6rem; white-space: nowrap; }
   .submit-row { justify-content: center; }
   .submit-row .btn { width: 100%; }
-  /* Hero móvil: franja de foto real arriba (recorte dedicado con el letrero
-     y la entrada del hotel), panel tinta sólido abajo para el texto.
-     AA garantizado en cualquier viewport: el texto nunca va sobre la foto. */
+  /* Hero móvil v4: foto full-bleed del mural de la guacamaya (arte real del
+     hotel, único vertical nativo nítido). Fundido a tinta medido en px desde
+     abajo: el texto siempre cae sobre tinta sólida (AA) en cualquier viewport
+     y la foto domina la parte superior. Sin panel café ni banda diminuta. */
   .hero {
-    --hero-band: clamp(180px, 28svh, 250px);
-    min-height: 0;
-    padding: var(--hero-band) 0 2.2rem;
+    min-height: calc(100svh - 76px);
+    padding: 0;
     align-items: flex-end;
     background: var(--ink);
   }
-  .hero-bg { top: 0; bottom: auto; height: var(--hero-band); object-position: 50% 42%; }
+  .hero-bg { inset: 0; height: 100%; object-fit: cover; object-position: 50% 22%; }
   .hero-overlay {
     background: linear-gradient(180deg,
-      rgba(35, 32, 25, 0.22) 0px,
-      rgba(35, 32, 25, 0) 70px,
-      rgba(35, 32, 25, 0) calc(var(--hero-band) - 60px),
-      rgba(35, 32, 25, 1) var(--hero-band),
+      rgba(35, 32, 25, 0.10) 0%,
+      rgba(35, 32, 25, 0) 14%,
+      rgba(35, 32, 25, 0) calc(100% - 520px),
+      rgba(35, 32, 25, 0.30) calc(100% - 450px),
+      rgba(35, 32, 25, 0.62) calc(100% - 388px),
+      rgba(35, 32, 25, 0.88) calc(100% - 342px),
+      rgba(35, 32, 25, 1) calc(100% - 310px),
       rgba(35, 32, 25, 1) 100%);
   }
-  .hero-title { font-size: clamp(2.2rem, 8.8vw, 2.9rem); }
-  .hero-sub { margin: 1rem 0 1.5rem; font-size: 0.95rem; }
-  .hero-actions { gap: 0.7rem; }
+  .hero-wrap { padding-bottom: 1.9rem; }
+  .hero-inner { max-width: 100%; text-align: center; }
+  .hero-eyebrow { justify-content: center; }
+  .hero-eyebrow::after { display: none; }
+  .hero-title { margin-top: 0.7rem; font-size: clamp(2.3rem, 9vw, 3rem); }
+  .hero-place { margin-top: 0.35rem; font-size: 1.25rem; }
+  .hero-sub { display: none; }
+  .hero-actions { justify-content: center; gap: 0.7rem; margin-top: 1.5rem; }
   .hero-phone { margin-top: 1rem; }
-  .hero-note { margin-top: 1.5rem; padding-top: 1.1rem; }
+  .hero-note { display: none; }
+  .hero-caption { display: none; }
   /* La sección que sigue al hero asoma con contenido visible (no franja vacía):
      sin el reveal animado, que la deja en opacity:0 hasta hacer scroll */
   .hero + .section { padding-top: 1.4rem; }
