@@ -9,6 +9,11 @@
   var gateForm = document.getElementById("gateForm");
   var gateAlert = document.getElementById("gateAlert");
   var keyInput = document.getElementById("adminKey");
+  var sendCodeBtn = document.getElementById("sendCodeBtn");
+  var codeStep1 = document.getElementById("codeStep1");
+  var codeForm = document.getElementById("codeForm");
+  var codeInput = document.getElementById("adminCode");
+  var resendBtn = document.getElementById("resendBtn");
   var chipsEl = document.getElementById("chips");
   var listEl = document.getElementById("list");
   var toastEl = document.getElementById("toast");
@@ -57,7 +62,75 @@
     });
   }
 
-  /* ---------- acceso ---------- */
+  /* ---------- acceso por código (2FA) ---------- */
+
+  function gateMsg(msg, isError) {
+    gateAlert.textContent = msg;
+    gateAlert.classList.toggle("error", !!isError);
+    gateAlert.classList.add("visible");
+  }
+  function postJSON(url, body) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); });
+  }
+  function sendCode() {
+    gateAlert.classList.remove("visible");
+    sendCodeBtn.disabled = true;
+    sendCodeBtn.textContent = "Enviando…";
+    postJSON("/api/admin/send-code", {})
+      .then(function (res) {
+        sendCodeBtn.disabled = false;
+        sendCodeBtn.textContent = "Enviar código";
+        if (res.data && res.data.ok) {
+          codeStep1.hidden = true;
+          codeForm.hidden = false;
+          codeInput.value = "";
+          codeInput.focus();
+          gateMsg(res.data.message || "Código enviado. Revise su correo.", false);
+        } else {
+          gateMsg((res.data && res.data.error) || "No se pudo enviar el código.", true);
+        }
+      })
+      .catch(function () {
+        sendCodeBtn.disabled = false;
+        sendCodeBtn.textContent = "Enviar código";
+        gateMsg("No se pudo conectar con el servidor.", true);
+      });
+  }
+  sendCodeBtn.addEventListener("click", sendCode);
+  resendBtn.addEventListener("click", sendCode);
+  codeForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var code = codeInput.value.trim();
+    if (!/^[0-9]{6}$/.test(code)) { gateMsg("Ingrese el código de 6 dígitos.", true); return; }
+    gateAlert.classList.remove("visible");
+    var btn = document.getElementById("verifyCodeBtn");
+    btn.disabled = true; btn.textContent = "Verificando…";
+    postJSON("/api/admin/verify-code", { code: code })
+      .then(function (res) {
+        btn.disabled = false; btn.textContent = "Verificar y entrar";
+        if (res.data && res.data.ok && res.data.token) {
+          state.key = res.data.token;
+          sessionStorage.setItem(KEY_STORAGE, res.data.token);
+          return api("/api/admin/reservas").then(function (r2) {
+            if (r2.data && r2.data.ok) {
+              state.reservas = r2.data.reservas || [];
+              state.conteo = r2.data.conteo || {};
+              entrar();
+            } else {
+              gateMsg((r2.data && r2.data.error) || "No se pudo cargar el panel.", true);
+            }
+          });
+        }
+        gateMsg((res.data && res.data.error) || "Código incorrecto.", true);
+      })
+      .catch(function () {
+        btn.disabled = false; btn.textContent = "Verificar y entrar";
+        gateMsg("No se pudo conectar con el servidor.", true);
+      });
+  });
+
+  /* ---------- acceso (llave de recuperación) ---------- */
 
   gateForm.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -93,6 +166,10 @@
     sessionStorage.removeItem(KEY_STORAGE);
     state.key = "";
     keyInput.value = "";
+    codeInput.value = "";
+    codeStep1.hidden = false;
+    codeForm.hidden = true;
+    gateAlert.classList.remove("visible");
     shell.hidden = true;
     gate.hidden = false;
   });
@@ -115,7 +192,9 @@
           state.key = "";
           shell.hidden = true;
           gate.hidden = false;
-          gateAlert.textContent = "La sesión expiró. Ingrese la llave de nuevo.";
+          codeStep1.hidden = false;
+          codeForm.hidden = true;
+          gateAlert.textContent = "La sesión expiró. Inicie sesión de nuevo.";
           gateAlert.classList.add("visible");
         } else if (manual) {
           toast((res.data && res.data.error) || "Error al actualizar.", true);

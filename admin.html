@@ -27,15 +27,33 @@
     <div class="admin-gate" id="gate">
       <div class="form-card">
         <h1>Administración</h1>
-        <p>Ingrese la llave de administración para gestionar las reservas.</p>
+        <p>Verifique su identidad para gestionar las reservas.</p>
         <div class="form-alert" id="gateAlert" role="alert"></div>
-        <form id="gateForm">
+
+        <div id="codeStep1">
+          <p style="font-size:.9rem;opacity:.85;margin-bottom:14px">Se enviará un código de 6 dígitos a <strong>admin@hotelprincipelcb.com</strong>.</p>
+          <button type="button" class="btn btn-gold" id="sendCodeBtn" style="width:100%">Enviar código</button>
+        </div>
+
+        <form id="codeForm" hidden>
           <div class="form-group">
-            <label for="adminKey">Llave de administración</label>
-            <input type="password" id="adminKey" autocomplete="current-password" required>
+            <label for="adminCode">Código de 6 dígitos</label>
+            <input type="text" id="adminCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
           </div>
-          <button type="submit" class="btn btn-gold" id="gateBtn" style="width:100%">Entrar</button>
+          <button type="submit" class="btn btn-gold" id="verifyCodeBtn" style="width:100%">Verificar y entrar</button>
+          <button type="button" class="btn btn-outline btn-small" id="resendBtn" style="width:100%;margin-top:8px">Reenviar código</button>
         </form>
+
+        <details style="margin-top:18px;font-size:.85rem">
+          <summary style="cursor:pointer;opacity:.8">¿Problemas con el correo? Usar llave de recuperación</summary>
+          <form id="gateForm" style="margin-top:12px">
+            <div class="form-group">
+              <label for="adminKey">Llave de administración</label>
+              <input type="password" id="adminKey" autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-outline" id="gateBtn" style="width:100%">Entrar con llave</button>
+          </form>
+        </details>
       </div>
     </div>
 
@@ -56,6 +74,6 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="/js/admin.js?v=20261128a" defer></script>
+  <script src="/js/admin.js?v=20261130a" defer></script>
 </body>
 </html>

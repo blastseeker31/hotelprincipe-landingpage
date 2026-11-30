@@ -72,6 +72,17 @@ MAIL_FROM_NAME = cfg("MAIL_FROM_NAME", "Hotel Príncipe")
 DATA_DIR = BASE_DIR / cfg("DATA_DIR", "data")
 DB_PATH = DATA_DIR / "reservas.sqlite3"
 
+# --- 2FA de administración: código de un solo uso enviado por correo ---
+ADMIN_OTP_TTL = 600            # el código vence a los 10 minutos
+ADMIN_OTP_MAX_TRIES = 5        # intentos fallidos antes de invalidarlo
+ADMIN_SESSION_TTL = 8 * 3600   # la sesión verificada dura 8 horas
+OTP_SEND_COOLDOWN = 60         # segundos mínimos entre envíos
+OTP_SEND_MAX = 3               # máx. de envíos por IP en la ventana
+OTP_SEND_WINDOW = 900          # ventana de rate limit (15 minutos)
+_otp_lock = threading.Lock()
+_otp_state = {"hash": "", "expires": 0.0, "tries": 0}
+_otp_sends = {}                # ip -> [timestamps de envíos]
+
 MIN_FORM_SECONDS = 3          # time trap: menos que esto = bot
 MAX_FORM_SECONDS = 2 * 3600   # formulario abierto más de 2 h = token viejo
 CSRF_TTL = 600                # 10 minutos
@@ -369,11 +380,11 @@ def notificar_telegram(datos, codigo):
         print(f"[TG] error enviando {codigo}: {exc}", flush=True)
 
 
-def notificar_email(asunto, lineas):
-    """Envía un correo plano al admin vía SMTP (Gmail STARTTLS). No bloquea."""
+def _smtp_send(asunto, lineas):
+    """Envía un correo plano vía SMTP (Gmail STARTTLS). Devuelve True si salió."""
     if not SMTP_USER or not SMTP_PASS:
         print(f"[MAIL] no configurado — '{asunto}' queda solo en SQLite", flush=True)
-        return
+        return False
     import smtplib, ssl
     from email.mime.text import MIMEText
     from email.utils import formataddr
@@ -389,8 +400,38 @@ def notificar_email(asunto, lineas):
             srv.login(SMTP_USER, SMTP_PASS)
             srv.sendmail(SMTP_USER, [MAIL_TO], msg.as_string())
         print(f"[MAIL] enviado: {asunto}", flush=True)
+        return True
     except Exception as exc:
         print(f"[MAIL] error '{asunto}': {exc}", flush=True)
+        return False
+
+
+def notificar_email(asunto, lineas):
+    """Envía un correo plano al admin. No bloquea el flujo principal."""
+    _smtp_send(asunto, lineas)
+
+
+def _admin_secret():
+    """Secreto derivado de ADMIN_KEY para firmar sesiones y hashear el OTP."""
+    return hmac.new(b"hp-admin-2fa-v1", ADMIN_KEY.encode("utf-8"), "sha256").digest()
+
+
+def _make_session():
+    exp = int(time.time()) + ADMIN_SESSION_TTL
+    sig = hmac.new(_admin_secret(), str(exp).encode(), "sha256").hexdigest()
+    return f"{exp}.{sig}", ADMIN_SESSION_TTL
+
+
+def _valid_session(token):
+    try:
+        exp_s, sig = str(token).split(".", 1)
+        exp = int(exp_s)
+    except (ValueError, AttributeError):
+        return False
+    if exp < time.time():
+        return False
+    good = hmac.new(_admin_secret(), exp_s.encode(), "sha256").hexdigest()
+    return hmac.compare_digest(sig, good)
 
 
 def notificar_reserva(datos, codigo):
@@ -710,6 +751,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.crear_reserva(fields)
         if path == "/api/admin/reservas/estado":
             return self.admin_estado(fields)
+        if path == "/api/admin/send-code":
+            return self.admin_send_code(fields)
+        if path == "/api/admin/verify-code":
+            return self.admin_verify_code(fields)
         self.json_error(404, "Ruta no encontrada.")
 
     # -- lógica de reservas ---------------------------------------------------
@@ -838,10 +883,13 @@ class Handler(BaseHTTPRequestHandler):
         if not ADMIN_KEY:
             self.json_error(503, "La administración no está configurada en este servidor.")
             return False
-        if not key or not hmac.compare_digest(str(key), ADMIN_KEY):
-            self.json_error(401, "Llave de administración incorrecta.")
-            return False
-        return True
+        key = str(key or "")
+        if key and hmac.compare_digest(key, ADMIN_KEY):
+            return True
+        if _valid_session(key):
+            return True
+        self.json_error(401, "Acceso no autorizado. Inicie sesión de nuevo.")
+        return False
 
     def admin_solicitudes(self, query):
         key = self.headers.get("X-Admin-Key") or (query.get("key") or [""])[0]
@@ -912,6 +960,60 @@ class Handler(BaseHTTPRequestHandler):
         if cur.rowcount == 0:
             return self.json_error(404, "No existe una reserva con ese código.")
         self.json_ok({"ok": True, "codigo": codigo, "estado": estado})
+
+    # -- 2FA por correo -------------------------------------------------------
+    def admin_send_code(self, f):
+        ip = self.client_address[0]
+        now = time.time()
+        with _otp_lock:
+            hist = [t for t in _otp_sends.get(ip, []) if now - t < OTP_SEND_WINDOW]
+            if hist and now - hist[-1] < OTP_SEND_COOLDOWN:
+                wait = int(OTP_SEND_COOLDOWN - (now - hist[-1])) + 1
+                return self.json_error(429, f"Espere {wait} s antes de pedir otro código.")
+            if len(hist) >= OTP_SEND_MAX:
+                return self.json_error(429, "Demasiados códigos solicitados. Intente más tarde o use la llave de recuperación.")
+            if not SMTP_USER or not SMTP_PASS:
+                return self.json_error(503, "El correo no está configurado en este servidor. Use la llave de recuperación.")
+            code = f"{secrets.randbelow(1000000):06d}"
+            _otp_state["hash"] = hmac.new(_admin_secret(), code.encode(), "sha256").hexdigest()
+            _otp_state["expires"] = now + ADMIN_OTP_TTL
+            _otp_state["tries"] = 0
+            hist.append(now)
+            _otp_sends[ip] = hist
+        ok = _smtp_send("Código de acceso — Hotel Príncipe", [
+            "Su código de acceso al panel de administración es:",
+            "",
+            f"    {code}",
+            "",
+            f"Vence en {ADMIN_OTP_TTL // 60} minutos y es de un solo uso.",
+            "Si usted no solicitó este código, ignore este mensaje.",
+        ])
+        if not ok:
+            return self.json_error(502, "No se pudo enviar el correo. Intente de nuevo o use la llave de recuperación.")
+        self.json_ok({"ok": True,
+                      "message": f"Código enviado a {MAIL_TO}. Vence en {ADMIN_OTP_TTL // 60} minutos.",
+                      "expires_in": ADMIN_OTP_TTL})
+
+    def admin_verify_code(self, f):
+        code = _clean_text(f.get("code"), 6)
+        if not code or not code.isdigit() or len(code) != 6:
+            return self.json_error(422, "Ingrese el código de 6 dígitos.")
+        now = time.time()
+        with _otp_lock:
+            if not _otp_state["hash"] or now > _otp_state["expires"]:
+                _otp_state["hash"] = ""
+                return self.json_error(401, "El código expiró. Solicite uno nuevo.")
+            if _otp_state["tries"] >= ADMIN_OTP_MAX_TRIES:
+                _otp_state["hash"] = ""
+                return self.json_error(429, "Demasiados intentos. Solicite un código nuevo.")
+            _otp_state["tries"] += 1
+            guess = hmac.new(_admin_secret(), code.encode(), "sha256").hexdigest()
+            if not hmac.compare_digest(guess, _otp_state["hash"]):
+                left = ADMIN_OTP_MAX_TRIES - _otp_state["tries"]
+                return self.json_error(401, f"Código incorrecto. Le quedan {left} intento(s).")
+            _otp_state["hash"] = ""   # un solo uso
+        token, ttl = _make_session()
+        self.json_ok({"ok": True, "token": token, "expires_in": ttl})
 
 # ---------------------------------------------------------------------------
 
