@@ -80,16 +80,43 @@ MAX_BODY_TRABAJO = 6 * 1024 * 1024   # multipart con CV (empleo)
 MAX_CV_SIZE = 5 * 1024 * 1024
 SUBMISSIONS_DIR = DATA_DIR / "submissions"
 SOLICITUD_LIMITS = {
-    "nombre": 120, "area_estudio": 100, "telefono": 9,
+    "nombre": 120, "telefono": 9,
     "email": 100, "residencia": 150, "pregunta_situacional": 1500,
-    "detalle_exp_atencion": 500, "detalle_idiomas": 150,
 }
 SOLICITUD_ENUMS = {
     "sexo": {"masculino", "femenino"},
-    "nivel_academico": {"bachillerato", "pasante", "licenciatura"},
-    "manejo_ofimatica": {"basico", "intermedio", "avanzado"},
-    "exp_atencion": {"si", "no"}, "exp_cuadre_caja": {"si", "no"},
-    "disponibilidad_rotativa": {"si", "no"}, "idiomas": {"si", "no"},
+    "disponibilidad_rotativa": {"si", "no"},
+}
+PUESTOS = ("recepcion", "limpieza")
+NIVEL_ACADEMICO = {
+    "recepcion": {"bachillerato", "pasante", "licenciatura"},
+    "limpieza": {"primaria", "secundaria", "bachillerato", "pasante", "licenciatura"},
+}
+SOLICITUD_PUESTO_LIMITS = {
+    "recepcion": {"area_estudio": 100, "detalle_exp_atencion": 500, "detalle_idiomas": 150},
+    "limpieza": {"detalle_exp_limpieza": 500, "revision_habitacion": 1000},
+}
+SOLICITUD_PUESTO_ENUMS = {
+    "recepcion": {
+        "manejo_ofimatica": {"basico", "intermedio", "avanzado"},
+        "exp_atencion": {"si", "no"}, "exp_cuadre_caja": {"si", "no"},
+        "idiomas": {"si", "no"},
+    },
+    "limpieza": {
+        "exp_limpieza": {"si", "no"},
+        "productos_limpieza": {"si", "basico", "no"},
+        "esfuerzo_fisico": {"si", "no"},
+    },
+}
+# (campo disparador, campo condicional, mensaje si falta) — opcionales salvo que el disparador sea «si»
+SOLICITUD_CONDICIONALES = {
+    "recepcion": (
+        ("exp_atencion", "detalle_exp_atencion", "Detalle su experiencia en atención al cliente."),
+        ("idiomas", "detalle_idiomas", "Indique qué idiomas domina."),
+    ),
+    "limpieza": (
+        ("exp_limpieza", "detalle_exp_limpieza", "Detalle su experiencia en limpieza."),
+    ),
 }
 MAX_NOCHES = 30
 RATE_LIMIT = 5                # reservas por IP por hora
@@ -157,9 +184,27 @@ def init_db():
             residencia TEXT NOT NULL,
             cv_path TEXT,
             ip TEXT,
+            puesto TEXT NOT NULL DEFAULT 'recepcion',
+            exp_limpieza TEXT,
+            detalle_exp_limpieza TEXT,
+            productos_limpieza TEXT,
+            esfuerzo_fisico TEXT,
+            revision_habitacion TEXT,
             created_at TEXT DEFAULT (datetime('now','localtime'))
         )
     """)
+    # Migración de BD existentes: columnas nuevas sin tocar datos previos
+    cols = {r[1] for r in db.execute("PRAGMA table_info(solicitudes)")}
+    for col, ddl in (
+        ("puesto", "TEXT NOT NULL DEFAULT 'recepcion'"),
+        ("exp_limpieza", "TEXT"),
+        ("detalle_exp_limpieza", "TEXT"),
+        ("productos_limpieza", "TEXT"),
+        ("esfuerzo_fisico", "TEXT"),
+        ("revision_habitacion", "TEXT"),
+    ):
+        if col not in cols:
+            db.execute(f"ALTER TABLE solicitudes ADD COLUMN {col} {ddl}")
     SUBMISSIONS_DIR.mkdir(parents=True, exist_ok=True)
     SUBMISSIONS_DIR.chmod(0o700)
     db.commit()
@@ -367,21 +412,34 @@ def notificar_reserva(datos, codigo):
 
 
 def notificar_solicitud(datos, sid):
+    etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
     lineas = [
         "NUEVA SOLICITUD DE EMPLEO — Hotel Príncipe",
         f"ID: {sid}",
+        f"Puesto: {etiqueta}",
         f"Nombre: {datos['nombre']}",
         f"Sexo: {datos['sexo']}  |  Edad: {datos['edad']}",
-        f"Nivel: {datos['nivel_academico']}  |  Área: {datos['area_estudio']}",
-        f"Ofimática: {datos['manejo_ofimatica']}",
-        f"Teléfono: +504 {datos['telefono']}",
+        f"Nivel: {datos['nivel_academico']}",
+        f"Teléfono: {datos['telefono']}",
         f"Correo: {datos['email']}",
         f"Residencia: {datos['residencia']}",
-        f"Exp. atención: {datos['exp_atencion']}  |  Cuadre caja: {datos['exp_cuadre_caja']}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Idiomas: {datos['idiomas']}",
-        f"Pregunta situacional: {datos['pregunta_situacional']}",
-        "El CV queda privado en el servidor; descárguelo desde el panel de administración con su llave.",
     ]
-    notificar_email(f"Nueva solicitud de empleo #{sid} — Hotel Príncipe", lineas)
+    if datos.get("puesto") == "limpieza":
+        lineas += [
+            f"Exp. limpieza: {datos.get('exp_limpieza', '')}"
+            + (f" — {datos['detalle_exp_limpieza']}" if datos.get("detalle_exp_limpieza") else ""),
+            f"Productos: {datos.get('productos_limpieza', '')}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Esfuerzo físico: {datos.get('esfuerzo_fisico', '')}",
+            f"Pregunta situacional: {datos['pregunta_situacional']}",
+            f"Revisión de habitación: {datos.get('revision_habitacion', '')}",
+        ]
+    else:
+        lineas += [
+            f"Área: {datos.get('area_estudio', '')}  |  Ofimática: {datos.get('manejo_ofimatica', '')}",
+            f"Exp. atención: {datos.get('exp_atencion', '')}  |  Cuadre caja: {datos.get('exp_cuadre_caja', '')}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Idiomas: {datos.get('idiomas', '')}",
+            f"Pregunta situacional: {datos['pregunta_situacional']}",
+        ]
+    lineas.append("El CV queda privado en el servidor; descárguelo desde el panel de administración con su llave.")
+    notificar_email(f"Nueva solicitud de empleo #{sid} ({etiqueta}) — Hotel Príncipe", lineas)
 
 
 # ---------------------------------------------------------------------------
@@ -457,24 +515,32 @@ def parse_multipart(body, content_type):
 
 
 def validar_solicitud(f):
-    datos = {}
-    for campo, limite in SOLICITUD_LIMITS.items():
+    puesto = _clean_text(f.get("puesto"), 20).lower() or "recepcion"
+    if puesto not in PUESTOS:
+        return None, "Puesto inválido."
+    datos = {"puesto": puesto}
+    limites = dict(SOLICITUD_LIMITS)
+    limites.update(SOLICITUD_PUESTO_LIMITS[puesto])
+    enums = dict(SOLICITUD_ENUMS)
+    enums.update(SOLICITUD_PUESTO_ENUMS[puesto])
+    enums["nivel_academico"] = NIVEL_ACADEMICO[puesto]
+    opcionales = {campo for _, campo, _ in SOLICITUD_CONDICIONALES[puesto]}
+    for campo, limite in limites.items():
         valor = _clean_text(f.get(campo), limite)
-        if campo in ("detalle_exp_atencion", "detalle_idiomas"):
+        if campo in opcionales:
             datos[campo] = valor
             continue
         if not valor:
             return None, f"El campo «{campo}» es obligatorio."
         datos[campo] = valor
-    for campo, opciones in SOLICITUD_ENUMS.items():
+    for campo, opciones in enums.items():
         valor = _clean_text(f.get(campo), 30).lower()
         if valor not in opciones:
             return None, f"Valor inválido en «{campo}»."
         datos[campo] = valor
-    if datos["exp_atencion"] == "si" and not datos["detalle_exp_atencion"]:
-        return None, "Detalle su experiencia en atención al cliente."
-    if datos["idiomas"] == "si" and not datos["detalle_idiomas"]:
-        return None, "Indique qué idiomas domina."
+    for trigger, campo, mensaje in SOLICITUD_CONDICIONALES[puesto]:
+        if datos[trigger] == "si" and not datos[campo]:
+            return None, mensaje
     try:
         edad = int(str(f.get("edad", "")).strip())
     except (TypeError, ValueError):
@@ -735,14 +801,21 @@ class Handler(BaseHTTPRequestHandler):
                (nombre, sexo, edad, nivel_academico, area_estudio, manejo_ofimatica,
                 exp_atencion, detalle_exp_atencion, exp_cuadre_caja,
                 disponibilidad_rotativa, idiomas, detalle_idiomas,
-                pregunta_situacional, telefono, email, residencia, cv_path, ip)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                pregunta_situacional, telefono, email, residencia, cv_path, ip,
+                puesto, exp_limpieza, detalle_exp_limpieza, productos_limpieza,
+                esfuerzo_fisico, revision_habitacion)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (datos["nombre"], datos["sexo"], datos["edad"], datos["nivel_academico"],
-             datos["area_estudio"], datos["manejo_ofimatica"], datos["exp_atencion"],
-             datos["detalle_exp_atencion"], datos["exp_cuadre_caja"],
-             datos["disponibilidad_rotativa"], datos["idiomas"], datos["detalle_idiomas"],
+             datos.get("area_estudio", ""), datos.get("manejo_ofimatica", ""),
+             datos.get("exp_atencion", ""), datos.get("detalle_exp_atencion", ""),
+             datos.get("exp_cuadre_caja", ""),
+             datos["disponibilidad_rotativa"], datos.get("idiomas", ""),
+             datos.get("detalle_idiomas", ""),
              datos["pregunta_situacional"], datos["telefono"], datos["email"],
-             datos["residencia"], "", ip),
+             datos["residencia"], "", ip,
+             datos["puesto"], datos.get("exp_limpieza", ""),
+             datos.get("detalle_exp_limpieza", ""), datos.get("productos_limpieza", ""),
+             datos.get("esfuerzo_fisico", ""), datos.get("revision_habitacion", "")),
         )
         sid = cur.lastrowid
         cv_file = SUBMISSIONS_DIR / f"CV_{sid}.pdf"
@@ -755,7 +828,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_error(500, "No se pudo guardar el archivo. Intente de nuevo.")
         db.execute("UPDATE solicitudes SET cv_path=? WHERE id=?", (f"CV_{sid}.pdf", sid))
         db.commit()
-        print(f"[SOLICITUD] {sid} {datos['nivel_academico']}", flush=True)
+        print(f"[SOLICITUD] {sid} {datos['puesto']} {datos['nivel_academico']}", flush=True)
         threading.Thread(target=notificar_solicitud, args=(datos, sid), daemon=True).start()
         self.json_ok({"ok": True, "id": sid,
                       "message": "Solicitud recibida. El hotel le contactará si su perfil es seleccionado."})
@@ -778,7 +851,9 @@ class Handler(BaseHTTPRequestHandler):
             "SELECT id, nombre, sexo, edad, nivel_academico, area_estudio,"
             " manejo_ofimatica, exp_atencion, detalle_exp_atencion, exp_cuadre_caja,"
             " disponibilidad_rotativa, idiomas, detalle_idiomas, pregunta_situacional,"
-            " telefono, email, residencia, cv_path, created_at"
+            " telefono, email, residencia, cv_path, created_at,"
+            " puesto, exp_limpieza, detalle_exp_limpieza, productos_limpieza,"
+            " esfuerzo_fisico, revision_habitacion"
             " FROM solicitudes ORDER BY id DESC LIMIT 200"
         ).fetchall()
         self.json_ok({"ok": True, "total": len(rows),

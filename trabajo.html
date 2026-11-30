@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F7F4EF">
   <meta name="robots" content="index, follow">
   <title>Trabaje con nosotros — Hotel Príncipe, La Ceiba</title>
-  <meta name="description" content="Oportunidades de empleo en el Hotel Príncipe de La Ceiba, Atlántida. Vacante de recepcionista: envíe su solicitud en línea con su currículum en PDF.">
+  <meta name="description" content="Oportunidades de empleo en el Hotel Príncipe de La Ceiba, Atlántida. Vacantes de recepcionista y personal de limpieza: envíe su solicitud en línea con su currículum en PDF.">
   <link rel="canonical" href="https://hotelprincipelcb.com/trabajo">
   <meta property="og:title" content="Trabaje con nosotros — Hotel Príncipe">
   <meta property="og:description" content="Únase a nuestro equipo en La Ceiba, Atlántida. Envíe su solicitud en línea con su currículum en PDF.">
@@ -29,8 +29,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Josefin+Sans:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261128d">
-  <link rel="stylesheet" href="/css/trabajo.css?v=20261128b">
+  <link rel="stylesheet" href="/css/style.css?v=20261130a">
+  <link rel="stylesheet" href="/css/trabajo.css?v=20261130a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -69,8 +69,8 @@
     <div class="page-head">
       <span class="label">Empleo · La Ceiba, Honduras</span>
       <h1>Únase a nuestro equipo</h1>
-      <p>Buscamos una persona con vocación de servicio, organizada y con disposición para integrarse a un equipo donde la hospitalidad es lo primero.</p>
-      <p class="trabajo-vacante">Vacante actual · <strong>Recepcionista</strong></p>
+      <p>Buscamos personas con vocación de servicio, organizadas y con disposición para integrarse a un equipo donde la hospitalidad es lo primero.</p>
+      <p class="trabajo-vacante">Vacantes actuales · <strong>Recepcionista</strong> · <strong>Personal de limpieza</strong></p>
     </div>
 
     <div class="wrap trabajo-wrap">
@@ -79,7 +79,7 @@
       <div class="form-intro">
         <p class="label">Aplique ahora</p>
         <h2 id="form-heading">Formulario de solicitud</h2>
-        <p>Complete el siguiente formulario con sus datos. Todos los campos marcados con asterisco (*) son obligatorios.</p>
+        <p>Seleccione la vacante a la que aplica y complete el formulario con sus datos. Todos los campos marcados con asterisco (*) son obligatorios.</p>
       </div>
 
       <form
@@ -92,11 +92,32 @@
         novalidate
       >
 
-        <!-- ═══ SECCIÓN 1 ═══ -->
-        <div class="form-section-block">
+        <!-- ═══ SELECTOR DE PUESTO ═══ -->
+        <fieldset class="puesto-selector">
+          <legend>Vacante a la que aplica <span class="required-star">*</span></legend>
+          <div class="puesto-options">
+            <label class="puesto-card">
+              <input type="radio" name="puesto" value="recepcion" checked>
+              <span class="puesto-card-body">
+                <span class="puesto-card-title">Recepcionista</span>
+                <span class="puesto-card-desc">Atención al huésped, reservas y manejo de caja.</span>
+              </span>
+            </label>
+            <label class="puesto-card">
+              <input type="radio" name="puesto" value="limpieza">
+              <span class="puesto-card-body">
+                <span class="puesto-card-title">Personal de limpieza</span>
+                <span class="puesto-card-desc">Limpieza y preparación de habitaciones y áreas comunes.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- ═══ SECCIÓN 1 · DATOS PERSONALES (común) ═══ -->
+        <div class="form-section-block" data-puesto="ambos">
           <div class="form-section-title">
             <span class="form-section-num">Sección 1</span>
-            Formación y Habilidades Básicas
+            Datos Personales
           </div>
 
           <div class="form-group">
@@ -119,6 +140,15 @@
               <label for="edad">Edad <span class="required-star">*</span></label>
               <input type="number" id="edad" name="edad" required min="18" max="99" placeholder="Ej. 25">
             </div>
+          </div>
+
+        </div>
+
+        <!-- ═══ RECEPCIÓN · FORMACIÓN Y HABILIDADES ═══ -->
+        <div class="form-section-block" data-puesto="recepcion">
+          <div class="form-section-title">
+            <span class="form-section-num">Sección 2</span>
+            Formación y Habilidades Básicas
           </div>
 
           <div class="form-group">
@@ -148,10 +178,10 @@
           </div>
         </div>
 
-        <!-- ═══ SECCIÓN 2 ═══ -->
-        <div class="form-section-block">
+        <!-- ═══ RECEPCIÓN · EXPERIENCIA Y DISPONIBILIDAD ═══ -->
+        <div class="form-section-block" data-puesto="recepcion">
           <div class="form-section-title">
-            <span class="form-section-num">Sección 2</span>
+            <span class="form-section-num">Sección 3</span>
             Experiencia y Disponibilidad
           </div>
 
@@ -204,10 +234,10 @@
           </div>
         </div>
 
-        <!-- ═══ SECCIÓN 3 ═══ -->
-        <div class="form-section-block">
+        <!-- ═══ RECEPCIÓN · VOCACIÓN DE SERVICIO ═══ -->
+        <div class="form-section-block" data-puesto="recepcion">
           <div class="form-section-title">
-            <span class="form-section-num">Sección 3</span>
+            <span class="form-section-num">Sección 4</span>
             Vocación de Servicio
           </div>
 
@@ -222,10 +252,110 @@
           </div>
         </div>
 
-        <!-- ═══ SECCIÓN 4 ═══ -->
-        <div class="form-section-block">
+        <!-- ═══ LIMPIEZA · FORMACIÓN ═══ -->
+        <div class="form-section-block" data-puesto="limpieza" hidden>
+          <div class="form-section-title">
+            <span class="form-section-num">Sección 2</span>
+            Formación
+          </div>
+
+          <div class="form-group">
+            <label for="nivel_academico_limpieza">Nivel académico alcanzado <span class="required-star">*</span></label>
+            <select id="nivel_academico_limpieza" name="nivel_academico" required>
+              <option value="">Seleccione su nivel</option>
+              <option value="primaria">Educación primaria</option>
+              <option value="secundaria">Educación secundaria</option>
+              <option value="bachillerato">Bachillerato</option>
+              <option value="pasante">Pasante Universitario</option>
+              <option value="licenciatura">Licenciatura o Ingeniería</option>
+            </select>
+            <span class="form-hint">Para este puesto no se requiere título universitario.</span>
+          </div>
+        </div>
+
+        <!-- ═══ LIMPIEZA · EXPERIENCIA Y DISPONIBILIDAD ═══ -->
+        <div class="form-section-block" data-puesto="limpieza" hidden>
+          <div class="form-section-title">
+            <span class="form-section-num">Sección 3</span>
+            Experiencia y Disponibilidad
+          </div>
+
+          <div class="form-group">
+            <label for="exp_limpieza">¿Tiene experiencia previa en limpieza de habitaciones de hotel, casas o instituciones? <span class="required-star">*</span></label>
+            <select id="exp_limpieza" name="exp_limpieza" required>
+              <option value="">Seleccione</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+
+          <div class="conditional-field" id="detalle-exp-limpieza-wrap">
+            <label for="detalle_exp_limpieza">Detalle dónde y por cuánto tiempo</label>
+            <textarea id="detalle_exp_limpieza" name="detalle_exp_limpieza" rows="3"
+                      placeholder="Especifique el nombre del lugar, las tareas realizadas y la duración de la experiencia." maxlength="500"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="productos_limpieza">¿Sabe preparar y usar productos de limpieza y desinfección (cloro, detergentes, desinfectantes) de forma segura? <span class="required-star">*</span></label>
+            <select id="productos_limpieza" name="productos_limpieza" required>
+              <option value="">Seleccione</option>
+              <option value="si">Sí, los manejo con seguridad</option>
+              <option value="basico">Tengo conocimientos básicos</option>
+              <option value="no">No, pero tengo disposición para aprender</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="disponibilidad_rotativa_limpieza">¿Cuenta con disponibilidad real para trabajar en turnos rotativos, incluidos fines de semana y feriados? <span class="required-star">*</span></label>
+            <select id="disponibilidad_rotativa_limpieza" name="disponibilidad_rotativa" required>
+              <option value="">Seleccione</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="esfuerzo_fisico">¿Puede realizar trabajo físico durante toda la jornada (estar de pie, tender camas, mover mobiliario ligero y cargar insumos)? <span class="required-star">*</span></label>
+            <select id="esfuerzo_fisico" name="esfuerzo_fisico" required>
+              <option value="">Seleccione</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ═══ LIMPIEZA · HONESTIDAD Y ATENCIÓN AL DETALLE ═══ -->
+        <div class="form-section-block" data-puesto="limpieza" hidden>
           <div class="form-section-title">
             <span class="form-section-num">Sección 4</span>
+            Honestidad y Atención al Detalle
+          </div>
+
+          <div class="form-group">
+            <label for="pregunta_situacional_limpieza">
+              Imagine que mientras limpia una habitación encuentra dinero, joyas o documentos olvidados por un huésped. ¿Qué hace paso a paso y por qué? <span class="required-star">*</span>
+            </label>
+            <textarea id="pregunta_situacional_limpieza" name="pregunta_situacional" required rows="6"
+                      placeholder="Describa las acciones concretas que tomaría en esta situación."
+                      maxlength="1500"></textarea>
+            <span class="form-hint">Máximo 1,500 caracteres. Sea específico en las acciones que tomaría.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="revision_habitacion">
+              Para usted, ¿qué debe revisarse antes de dar una habitación por lista para recibir a un huésped? <span class="required-star">*</span>
+            </label>
+            <textarea id="revision_habitacion" name="revision_habitacion" required rows="4"
+                      placeholder="Mencione los puntos que usted verificaría (baño, camas, polvo, olores, reposición de insumos, etc.)."
+                      maxlength="1000"></textarea>
+            <span class="form-hint">Máximo 1,000 caracteres.</span>
+          </div>
+        </div>
+
+        <!-- ═══ SECCIÓN 5 · CONTACTO Y DOCUMENTACIÓN (común) ═══ -->
+        <div class="form-section-block" data-puesto="ambos">
+          <div class="form-section-title">
+            <span class="form-section-num">Sección 5</span>
             Datos de Contacto y Documentación
           </div>
 
@@ -310,7 +440,7 @@
 
   <!-- ═══════════ SCRIPTS ═══════════ -->
   <script src="/js/main.js?v=20261118m" defer></script>
-  <script src="/js/trabajo.js?v=20261128a" defer></script>
+  <script src="/js/trabajo.js?v=20261130a" defer></script>
 
 </body>
 </html>

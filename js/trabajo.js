@@ -82,6 +82,38 @@
 
       toggleConditional('exp_atencion', 'detalle-exp-atencion-wrap');
       toggleConditional('idiomas', 'detalle-idiomas-wrap');
+      toggleConditional('exp_limpieza', 'detalle-exp-limpieza-wrap');
+
+      /* ── Selector de puesto: muestra las secciones de la vacante elegida,
+         oculta las demás y deshabilita sus campos (FormData y la validación
+         de obligatorios ignoran los campos deshabilitados). ── */
+      var puestoRadios = form.querySelectorAll('input[name="puesto"]');
+      var puestoBlocks = form.querySelectorAll('.form-section-block[data-puesto]');
+
+      function applyPuesto() {
+        var checked = form.querySelector('input[name="puesto"]:checked');
+        var puesto = checked ? checked.value : 'recepcion';
+        var visibleNum = 0;
+        for (var i = 0; i < puestoBlocks.length; i++) {
+          var block = puestoBlocks[i];
+          var forPuesto = block.getAttribute('data-puesto');
+          var show = forPuesto === 'ambos' || forPuesto === puesto;
+          if (show) {
+            block.removeAttribute('hidden');
+            visibleNum++;
+            var num = block.querySelector('.form-section-num');
+            if (num) num.textContent = 'Sección ' + visibleNum;
+          } else {
+            block.setAttribute('hidden', '');
+          }
+          var controls = block.querySelectorAll('input, select, textarea');
+          for (var j = 0; j < controls.length; j++) controls[j].disabled = !show;
+        }
+      }
+      for (var r = 0; r < puestoRadios.length; r++) {
+        puestoRadios[r].addEventListener('change', applyPuesto);
+      }
+      applyPuesto();
 
       /* ── Phone auto-format: +504 prefix, auto-dash ── */
       var telefonoEl = document.getElementById('telefono');
@@ -153,6 +185,7 @@
 
         for (var i = 0; i < required.length; i++) {
           var el = required[i];
+          if (el.disabled) continue;
 
           if (el.type === 'file') {
             if (!el.files || el.files.length === 0) {
@@ -268,6 +301,7 @@
             for (var i = 0; i < condFields.length; i++) {
               condFields[i].classList.remove('visible');
             }
+            applyPuesto();
             clearErrors();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           } else {
