@@ -1038,7 +1038,7 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
   .hero-title { margin-top: 0.7rem; font-size: clamp(2.3rem, 9vw, 3rem); }
   .hero-place { margin-top: 0.35rem; font-size: 1.25rem; }
   .hero-sub { display: none; }
-  .hero-actions { justify-content: center; gap: 0.7rem; margin-top: 1.5rem; }
+  .hero .hero-actions { justify-content: center; gap: 0.7rem; margin-top: 1.5rem; }
   .hero-phone { margin-top: 1rem; }
   .hero-note { display: none; }
   .hero-caption { display: none; }
