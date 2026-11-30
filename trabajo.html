@@ -3,693 +3,82 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Hotel Príncipe — Oportunidad laboral: Recepcionista. Aplique ahora en La Ceiba, Atlántida.">
-
-  <title>Trabaje con Nosotros — Hotel Príncipe</title>
-
+  <meta name="theme-color" content="#F7F4EF">
+  <meta name="robots" content="index, follow">
+  <title>Trabaje con nosotros — Hotel Príncipe, La Ceiba</title>
+  <meta name="description" content="Oportunidades de empleo en el Hotel Príncipe de La Ceiba, Atlántida. Vacante de recepcionista: envíe su solicitud en línea con su currículum en PDF.">
+  <link rel="canonical" href="https://hotelprincipelcb.com/trabajo">
+  <meta property="og:title" content="Trabaje con nosotros — Hotel Príncipe">
+  <meta property="og:description" content="Únase a nuestro equipo en La Ceiba, Atlántida. Envíe su solicitud en línea con su currículum en PDF.">
+  <meta property="og:url" content="https://hotelprincipelcb.com/trabajo">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hotel Príncipe">
+  <meta property="og:image" content="https://hotelprincipelcb.com/assets/images/fachada-og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fachada del Hotel Príncipe en el corazón de La Ceiba, Atlántida">
+  <meta property="og:locale" content="es_HN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Trabaje con nosotros — Hotel Príncipe, La Ceiba">
+  <meta name="twitter:description" content="Únase a nuestro equipo en La Ceiba, Atlántida. Envíe su solicitud en línea con su currículum en PDF.">
+  <meta name="twitter:image" content="https://hotelprincipelcb.com/assets/images/fachada-og.jpg">
+  <link rel="icon" type="image/png" sizes="512x512" href="/assets/images/crown-favicon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Josefin+Sans:ital,wght@0,100;0,200;0,300;0,400;1,200;1,300&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="css/style-legacy.css">
-
-  <style>
-    /* ============================================
-       TRABAJO PAGE — Mobile-First (375px base)
-       ============================================ */
-
-    /* ── Hero ── */
-    .trabajo-hero {
-      background: var(--green);
-      position: relative;
-      overflow: hidden;
-      padding: clamp(3rem, 10vw, 7rem) 1.25rem clamp(2.5rem, 8vw, 5rem);
-      text-align: center;
-    }
-
-    /* Subtle radial glow behind text */
-    .trabajo-hero::before {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: min(500px, 80vw);
-      height: min(500px, 80vw);
-      background: radial-gradient(circle, rgba(155,123,58,0.12) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    .trabajo-hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 680px;
-      margin: 0 auto;
-    }
-
-    .trabajo-hero-brand {
-      font-family: var(--font-sans);
-      font-size: 0.625rem;
-      font-weight: 400;
-      text-transform: uppercase;
-      letter-spacing: 4px;
-      color: var(--gold);
-      margin-bottom: 2rem;
-    }
-
-    .trabajo-hero-logo {
-      display: block;
-      max-width: 320px;
-      width: 70%;
-      height: auto;
-      margin: 0 auto 2rem;
-      filter: brightness(0) invert(1);
-      opacity: 0.95;
-    }
-
-    .trabajo-hero-content h1 {
-      color: var(--cream);
-      font-size: clamp(2rem, 6vw, 4.5rem);
-      font-weight: 200;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      line-height: 1.1;
-      margin-bottom: 1.5rem;
-    }
-
-    /* Gold ornamental divider */
-    .trabajo-hero-divider {
-      width: 60px;
-      height: 1px;
-      background: var(--gold);
-      margin: 0 auto 1.5rem;
-      opacity: 0.7;
-    }
-
-    .trabajo-hero-content .hero-subtitle {
-      font-family: var(--font-display);
-      font-size: clamp(1.0625rem, 2.5vw, 1.375rem);
-      font-weight: 300;
-      font-style: italic;
-      color: rgba(247,244,239,0.85);
-      letter-spacing: 0.04em;
-      margin-bottom: 1.25rem;
-    }
-
-    .trabajo-hero-content .hero-description {
-      font-family: var(--font-sans);
-      font-size: clamp(0.875rem, 1.8vw, 1rem);
-      font-weight: 200;
-      color: rgba(247,244,239,0.65);
-      letter-spacing: 0.02em;
-      line-height: 1.7;
-      max-width: 520px;
-      margin: 0 auto;
-    }
-
-    /* ── Form Section ── */
-    .trabajo-form-section {
-      padding: clamp(2.5rem, 6vw, 5rem) 1.25rem clamp(3rem, 8vw, 6rem);
-      background: var(--cream);
-    }
-
-    .form-intro {
-      text-align: center;
-      margin-bottom: clamp(2rem, 4vw, 3.5rem);
-    }
-
-    .form-intro .label {
-      color: var(--gold);
-      margin-bottom: 0.5rem;
-    }
-
-    .form-intro h2 {
-      font-size: clamp(1.5rem, 4vw, 2.25rem);
-      font-weight: 300;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text);
-      margin-bottom: 0.75rem;
-    }
-
-    .form-intro p {
-      font-size: clamp(0.875rem, 1.5vw, 1rem);
-      font-weight: 200;
-      color: var(--text-muted);
-      max-width: 520px;
-      margin: 0 auto;
-      line-height: 1.6;
-    }
-
-    /* ── Form Container ── */
-    .trabajo-form {
-      max-width: 760px;
-      margin: 0 auto;
-      background: var(--white);
-      border: 1px solid var(--border-light);
-      padding: clamp(1.5rem, 4vw, 3rem);
-    }
-
-    /* ── Section Titles ── */
-    .form-section-block {
-      margin-bottom: 2rem;
-    }
-
-    .form-section-title {
-      font-family: var(--font-display);
-      font-size: clamp(1.25rem, 2.5vw, 1.625rem);
-      font-weight: 300;
-      color: var(--text);
-      letter-spacing: 0.04em;
-      margin: 2.5rem 0 1.75rem;
-      padding-bottom: 0.75rem;
-      border-bottom: 1px solid var(--border-light);
-      display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
-    }
-
-    .form-section-title:first-child {
-      margin-top: 0;
-    }
-
-    .form-section-num {
-      font-family: var(--font-sans);
-      font-size: 0.5625rem;
-      font-weight: 400;
-      text-transform: uppercase;
-      letter-spacing: 3px;
-      color: var(--gold);
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-
-    /* ── Form Groups ── */
-    .trabajo-form .form-group {
-      margin-bottom: 1.5rem;
-    }
-
-    .trabajo-form .form-group label {
-      display: block;
-      font-family: var(--font-sans);
-      font-size: 0.6875rem;
-      font-weight: 400;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: var(--text-muted);
-      margin-bottom: 0.5rem;
-      line-height: 1.4;
-    }
-
-    .trabajo-form .form-group label .required-star {
-      color: var(--gold);
-      margin-left: 2px;
-    }
-
-    .trabajo-form .form-group input,
-    .trabajo-form .form-group select,
-    .trabajo-form .form-group textarea {
-      width: 100%;
-      font-family: var(--font-sans);
-      font-size: clamp(0.875rem, 1.5vw, 0.9375rem);
-      font-weight: 300;
-      color: var(--text);
-      background: #FBFAF7;
-      border: 1px solid var(--border);
-      padding: 0.8rem 0.9rem;
-      border-radius: 0;
-      outline: none;
-      transition: border-color 0.3s var(--ease), background 0.3s var(--ease), box-shadow 0.3s var(--ease);
-      -webkit-appearance: none;
-      appearance: none;
-    }
-
-    .trabajo-form .form-group input:focus,
-    .trabajo-form .form-group select:focus,
-    .trabajo-form .form-group textarea:focus {
-      border-color: var(--gold);
-      background: var(--white);
-      box-shadow: 0 0 0 3px rgba(155,123,58,0.08);
-    }
-
-    .trabajo-form .form-group input::placeholder,
-    .trabajo-form .form-group textarea::placeholder {
-      color: var(--text-subtle);
-      font-style: italic;
-      font-weight: 200;
-      font-size: 0.8125rem;
-    }
-
-    .trabajo-form .form-group select {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239B7B3A' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 1rem center;
-      padding-right: 2.5rem;
-      cursor: pointer;
-    }
-
-    .trabajo-form .form-group select:invalid,
-    .trabajo-form .form-group select option[value=""] {
-      color: var(--text-subtle);
-    }
-
-    .trabajo-form .form-group textarea {
-      resize: vertical;
-      min-height: 110px;
-      line-height: 1.6;
-    }
-
-    .trabajo-form .form-group .form-hint {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 200;
-      color: var(--text-subtle);
-      margin-top: 0.4rem;
-      font-style: italic;
-      letter-spacing: 0.01em;
-    }
-
-    /* ── Phone input with fixed prefix ── */
-    .phone-input-wrapper {
-      display: flex;
-      align-items: stretch;
-      width: 100%;
-    }
-    .phone-prefix {
-      display: flex;
-      align-items: center;
-      font-family: var(--font-sans);
-      font-size: clamp(0.875rem, 1.5vw, 0.9375rem);
-      font-weight: 300;
-      color: var(--text);
-      background: #F0EFEB;
-      border: 1px solid var(--border);
-      border-right: none;
-      padding: 0.8rem 0.9rem;
-      white-space: nowrap;
-      user-select: none;
-    }
-    .phone-input-wrapper input {
-      flex: 1;
-      border-left: none !important;
-      font-family: var(--font-sans) !important;
-      font-size: inherit;
-      letter-spacing: 0.02em;
-      -webkit-appearance: none;
-      -moz-appearance: textfield;
-    }
-    .phone-input-wrapper input::placeholder {
-      font-family: var(--font-sans);
-      font-weight: 200;
-      color: var(--text-subtle);
-      letter-spacing: 0.02em;
-    }
-
-    /* Phone: more compact prefix on small screens */
-    @media (max-width: 599px) {
-      .phone-prefix {
-        font-size: 0.8125rem;
-        padding: 0.8rem 0.6rem;
-      }
-      .phone-input-wrapper input {
-        min-width: 0;
-      }
-    }
-    .phone-input-wrapper input:focus {
-      border-color: var(--gold);
-    }
-    .phone-input-wrapper input:focus + .phone-prefix,
-    .phone-input-wrapper:focus-within .phone-prefix {
-      border-color: var(--gold);
-    }
-
-    /* ── Form Row (2-col on desktop) ── */
-    .trabajo-form .form-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
-    }
-
-    /* ── Conditional Fields ── */
-    .conditional-field {
-      display: none;
-      margin-top: -0.25rem;
-      margin-bottom: 1.5rem;
-      padding: 1rem;
-      background: #FBFAF7;
-      border-left: 3px solid var(--gold);
-      animation: condFadeIn 0.3s var(--ease);
-    }
-
-    .conditional-field.visible {
-      display: block;
-    }
-
-    @keyframes condFadeIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .conditional-field label {
-      font-size: 0.625rem !important;
-      color: var(--gold-dark) !important;
-      margin-bottom: 0.4rem !important;
-    }
-
-    .conditional-field input,
-    .conditional-field textarea {
-      background: var(--white) !important;
-    }
-
-    /* ── File Upload ── */
-    .file-upload-wrapper {
-      position: relative;
-    }
-
-    .file-upload-wrapper input[type="file"] {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 2;
-    }
-
-    .file-upload-display {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.875rem;
-      font-weight: 300;
-      color: var(--text-muted);
-      background: #FBFAF7;
-      border: 2px dashed var(--border);
-      padding: 1.25rem 1.25rem;
-      cursor: pointer;
-      transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
-    }
-
-    .file-upload-display:hover {
-      border-color: var(--gold);
-      background: rgba(155,123,58,0.03);
-    }
-
-    .file-upload-display.has-file {
-      border-style: solid;
-      border-color: var(--green);
-      background: #F0F5F1;
-    }
-
-    .file-upload-icon {
-      font-size: 1.75rem;
-      color: var(--gold);
-      flex-shrink: 0;
-    }
-
-    .file-upload-display.has-file .file-upload-icon {
-      color: var(--green);
-    }
-
-    .file-upload-text {
-      flex: 1;
-      min-width: 0;
-      text-align: left;
-      line-height: 1.5;
-    }
-
-    .file-upload-text .file-name {
-      font-weight: 400;
-      color: var(--text);
-      word-break: break-all;
-    }
-
-    .file-upload-text .file-hint {
-      font-size: 0.75rem;
-      color: var(--text-subtle);
-      font-weight: 200;
-    }
-
-    .file-format-warning {
-      display: none;
-      font-size: 0.75rem;
-      color: #8B2E2E;
-      margin-top: 0.5rem;
-      font-weight: 300;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .file-format-warning.visible {
-      display: flex;
-    }
-
-    /* ── Required Fields Note ── */
-    .form-required-note {
-      text-align: center;
-      font-size: 0.75rem;
-      font-weight: 200;
-      color: var(--text-subtle);
-      font-style: italic;
-      margin-bottom: 1.75rem;
-    }
-
-    /* ── Submit Area ── */
-    .form-submit-area {
-      margin-top: 3rem;
-      padding-top: 2rem;
-      border-top: 1px solid var(--border-light);
-      text-align: center;
-    }
-
-    .form-submit-area .btn {
-      min-width: 220px;
-      width: 100%;
-      max-width: 320px;
-      padding: 1rem 2rem;
-      font-size: 0.75rem;
-      letter-spacing: 2.5px;
-      position: relative;
-      transition: background 0.25s var(--ease), transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
-    }
-
-    .form-submit-area .btn-dark {
-      background: var(--text);
-      color: var(--cream);
-    }
-
-    .form-submit-area .btn-dark:hover {
-      background: var(--gold);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(107,91,46,0.2);
-    }
-
-    .form-submit-area .btn.loading {
-      pointer-events: none;
-      color: transparent;
-      background: var(--text);
-    }
-
-    .form-submit-area .btn.loading::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      margin: auto;
-      width: 20px;
-      height: 20px;
-      border: 2px solid rgba(247,244,239,0.3);
-      border-top-color: var(--cream);
-      border-radius: 50%;
-      animation: btn-spin 0.6s linear infinite;
-    }
-
-    @keyframes btn-spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* ── Validation error highlight ── */
-    .trabajo-form .form-group input.error,
-    .trabajo-form .form-group select.error,
-    .trabajo-form .form-group textarea.error {
-      border-color: #8B2E2E;
-      background: #FFF8F8;
-    }
-
-    /* ── Footer ── */
-    .trabajo-footer {
-      background: var(--text);
-      text-align: center;
-      padding: 1.25rem 1.25rem;
-    }
-
-    .trabajo-footer p {
-      font-family: var(--font-sans);
-      font-size: 0.6875rem;
-      font-weight: 200;
-      color: rgba(247,244,239,0.45);
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      margin: 0;
-    }
-
-    /* ── Toast ── */
-    .trabajo-toast {
-      position: fixed;
-      bottom: 1.5rem;
-      left: 1rem;
-      right: 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.8125rem;
-      font-weight: 300;
-      padding: 1rem 1.5rem;
-      z-index: 200;
-      transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
-      letter-spacing: 0.02em;
-      text-align: center;
-      border-radius: 0;
-      opacity: 0;
-      transform: translateY(20px);
-      pointer-events: none;
-      line-height: 1.5;
-    }
-
-    .trabajo-toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .trabajo-toast-success {
-      background: var(--green);
-      color: var(--white);
-    }
-
-    .trabajo-toast-error {
-      background: #8B2E2E;
-      color: var(--white);
-    }
-
-    /* ── Skip Link ── */
-    .skip-link {
-      position: absolute;
-      top: -100%;
-      left: 1rem;
-      background: var(--gold);
-      color: var(--white);
-      padding: 0.75rem 1.25rem;
-      z-index: 1000;
-      font-family: var(--font-sans);
-      font-weight: 400;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      border-radius: 0;
-      text-decoration: none;
-    }
-
-    .skip-link:focus {
-      top: 1rem;
-    }
-
-    /* ── Reduced Motion ── */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-
-    /* ============================================
-       TABLET (≥ 600px)
-       ============================================ */
-    @media (min-width: 600px) {
-      .trabajo-hero {
-        padding: clamp(4rem, 10vw, 8rem) 2rem clamp(3rem, 8vw, 6rem);
-      }
-
-      .trabajo-form {
-        padding: clamp(2rem, 5vw, 3.5rem);
-      }
-
-      .trabajo-form .form-row {
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-      }
-
-      .file-upload-display {
-        padding: 1.5rem 1.5rem;
-      }
-
-      .trabajo-toast {
-        left: 50%;
-        right: auto;
-        transform: translate(-50%, 20px);
-        min-width: 380px;
-        max-width: 520px;
-      }
-
-      .trabajo-toast.show {
-        transform: translate(-50%, 0);
-      }
-
-      .form-submit-area .btn {
-        width: auto;
-      }
-    }
-
-    /* ============================================
-       DESKTOP (≥ 900px)
-       ============================================ */
-    @media (min-width: 900px) {
-      .trabajo-hero-logo {
-        max-width: 440px;
-        width: 50%;
-      }
-
-      .trabajo-hero-content h1 {
-        font-size: 3rem;
-        letter-spacing: 0.08em;
-      }
-
-      .trabajo-hero-divider {
-        width: 80px;
-      }
-
-      .trabajo-form {
-        padding: 3.5rem;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Josefin+Sans:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261128d">
+  <link rel="stylesheet" href="/css/trabajo.css?v=20261128b">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://hotelprincipelcb.com/"},
+      {"@type": "ListItem", "position": 2, "name": "Trabaje con nosotros", "item": "https://hotelprincipelcb.com/trabajo"}
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#trabajo-form">Saltar al formulario</a>
 
-  <a href="#trabajo-form" class="skip-link">Saltar al formulario</a>
+  <header class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <a class="nav-logo" href="/" aria-label="Hotel Príncipe — inicio">
+        <img src="/assets/images/logo-hotel-principe.png" alt="Hotel Príncipe" width="141" height="52">
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/#hotel">El Hotel</a></li>
+        <li><a href="/#habitaciones">Habitaciones</a></li>
+        <li><a href="/#plaza">Plaza</a></li>
+        <li><a href="/#servicios">Servicios</a></li>
+        <li><a href="/#ubicacion">Ubicación</a></li>
+        <li><a href="/preguntas">Preguntas</a></li>
+        <li><a class="btn btn-gold" href="/reservar">Reservar</a></li>
+      </ul>
+    </div>
+  </header>
 
-  <main id="main">
-    <!-- ═══════════ HERO ═══════════ -->
-    <section class="trabajo-hero" aria-label="Oportunidad laboral">
-      <div class="trabajo-hero-content">
-        <img
-          class="trabajo-hero-logo"
-          src="assets/images/logo-hotel-principe.png"
-          alt="Hotel Príncipe"
-          width="320"
-          height="130"
-          loading="eager"
-        >
-        <h1>Únase a Nuestro Equipo</h1>
-        <div class="trabajo-hero-divider" aria-hidden="true"></div>
-        <p class="hero-subtitle">Recepcionista — Hotel Príncipe</p>
-        <p class="hero-description">
-          Buscamos una persona con vocación de servicio, organizada y con
-          disposición para integrarse a un equipo donde la hospitalidad es lo primero.
-        </p>
-      </div>
-    </section>
+  <main id="contenido">
+    <div class="page-head">
+      <span class="label">Empleo · La Ceiba, Honduras</span>
+      <h1>Únase a nuestro equipo</h1>
+      <p>Buscamos una persona con vocación de servicio, organizada y con disposición para integrarse a un equipo donde la hospitalidad es lo primero.</p>
+      <p class="trabajo-vacante">Vacante actual · <strong>Recepcionista</strong></p>
+    </div>
 
+    <div class="wrap trabajo-wrap">
     <!-- ═══════════ FORM ═══════════ -->
     <section class="trabajo-form-section" aria-labelledby="form-heading">
       <div class="form-intro">
-        <p class="label">Aplique Ahora</p>
-        <h2 id="form-heading">Formulario de Solicitud</h2>
+        <p class="label">Aplique ahora</p>
+        <h2 id="form-heading">Formulario de solicitud</h2>
         <p>Complete el siguiente formulario con sus datos. Todos los campos marcados con asterisco (*) son obligatorios.</p>
       </div>
 
@@ -713,7 +102,8 @@
           <div class="form-group">
             <label for="nombre">Nombre completo <span class="required-star">*</span></label>
             <input type="text" id="nombre" name="nombre" required autocomplete="name"
-                   placeholder="Primer y segundo nombre, primer y segundo apellido" maxlength="120">
+                   placeholder="Ej. María José Rodríguez López" maxlength="100">
+            <span class="form-hint">Incluya sus dos nombres y dos apellidos.</span>
           </div>
 
           <div class="form-row">
@@ -727,7 +117,7 @@
             </div>
             <div class="form-group">
               <label for="edad">Edad <span class="required-star">*</span></label>
-              <input type="number" id="edad" name="edad" required min="18" max="99" placeholder="Ej: 25">
+              <input type="number" id="edad" name="edad" required min="18" max="99" placeholder="Ej. 25">
             </div>
           </div>
 
@@ -744,7 +134,7 @@
           <div class="form-group">
             <label for="area_estudio">Área de estudio <span class="required-star">*</span></label>
             <input type="text" id="area_estudio" name="area_estudio" required
-                   placeholder="Hospitalidad, Turismo, Administración, etc." maxlength="100">
+                   placeholder="Ej. Hospitalidad o Turismo" maxlength="100">
           </div>
 
           <div class="form-group">
@@ -810,7 +200,7 @@
           <div class="conditional-field" id="detalle-idiomas-wrap">
             <label for="detalle_idiomas">¿Cuál o cuáles?</label>
             <input type="text" id="detalle_idiomas" name="detalle_idiomas"
-                   placeholder="Ej: Inglés intermedio, francés básico" maxlength="150">
+                   placeholder="Ej. Inglés intermedio, francés básico" maxlength="150">
           </div>
         </div>
 
@@ -861,7 +251,7 @@
           <div class="form-group">
             <label for="residencia">Lugar de residencia <span class="required-star">*</span></label>
             <input type="text" id="residencia" name="residencia" required
-                   placeholder="Ej: La Ceiba, Atlántida" maxlength="150">
+                   placeholder="Ej. La Ceiba, Atlántida" maxlength="150">
           </div>
 
           <div class="form-group">
@@ -903,18 +293,24 @@
 
       </form>
     </section>
+    </div>
   </main>
 
-  <!-- ═══════════ FOOTER ═══════════ -->
-  <footer class="trabajo-footer" role="contentinfo">
-    <p>&copy; 2026 Hotel Príncipe</p>
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-bottom" style="margin-top:0; border-top:none; padding-top:0;">
+        <span>© <span id="year">2026</span> Hotel Príncipe · La Ceiba, Atlántida</span>
+        <span><a href="/">Volver al inicio</a></span>
+      </div>
+    </div>
   </footer>
 
   <!-- ═══════════ TOAST ═══════════ -->
   <div class="trabajo-toast" id="toast" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ═══════════ SCRIPTS ═══════════ -->
-    <script src="/js/trabajo.js?v=20261128a" defer></script>
+  <script src="/js/main.js?v=20261118m" defer></script>
+  <script src="/js/trabajo.js?v=20261128a" defer></script>
 
 </body>
 </html>

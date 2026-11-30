@@ -221,6 +221,7 @@ html.js .section-head .label::before { transform-origin: right; }
   width: 100%; height: 100%;
   object-fit: cover; object-position: 0% 38%;
 }
+.hero picture { display: contents; }
 .hero-overlay {
   position: absolute; inset: 0;
   background:
@@ -857,6 +858,9 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 .faq-item[open] .faq-answer { animation: faqIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes faqIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .faq-answer p { color: var(--ink-soft); font-size: 0.95rem; max-width: 68ch; }
+.faq-answer a:not(.btn) { color: var(--gold-dark); text-decoration: underline; text-underline-offset: 3px; }
+.faq-answer a:not(.btn):hover { color: var(--ink); }
+.faq-answer .btn { margin-top: 0.9rem; }
 
 /* --------------------------------------------------------------------------
    Viewports: >960 escritorio · <=960 tablet/mobile condensado · <=760 menú
@@ -1005,9 +1009,37 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
   .aside-card .btn { display: flex; width: 100%; margin-top: 0.6rem; white-space: nowrap; }
   .submit-row { justify-content: center; }
   .submit-row .btn { width: 100%; }
-  /* ritmo y retícula: hero al eje del wrap, jerarquía h1 > h2 */
-  .hero { padding: 3rem 0 2.6rem; }
-  .hero-bg { object-position: 10% 38%; }
+  /* Hero móvil: franja de foto real arriba (recorte dedicado con el letrero
+     y la entrada del hotel), panel tinta sólido abajo para el texto.
+     AA garantizado en cualquier viewport: el texto nunca va sobre la foto. */
+  .hero {
+    --hero-band: clamp(180px, 28svh, 250px);
+    min-height: 0;
+    padding: var(--hero-band) 0 2.2rem;
+    align-items: flex-end;
+    background: var(--ink);
+  }
+  .hero-bg { top: 0; bottom: auto; height: var(--hero-band); object-position: 50% 42%; }
+  .hero-overlay {
+    background: linear-gradient(180deg,
+      rgba(35, 32, 25, 0.22) 0px,
+      rgba(35, 32, 25, 0) 70px,
+      rgba(35, 32, 25, 0) calc(var(--hero-band) - 60px),
+      rgba(35, 32, 25, 1) var(--hero-band),
+      rgba(35, 32, 25, 1) 100%);
+  }
+  .hero-title { font-size: clamp(2.2rem, 8.8vw, 2.9rem); }
+  .hero-sub { margin: 1rem 0 1.5rem; font-size: 0.95rem; }
+  .hero-actions { gap: 0.7rem; }
+  .hero-phone { margin-top: 1rem; }
+  .hero-note { margin-top: 1.5rem; padding-top: 1.1rem; }
+  /* La sección que sigue al hero asoma con contenido visible (no franja vacía):
+     sin el reveal animado, que la deja en opacity:0 hasta hacer scroll */
+  .hero + .section { padding-top: 1.4rem; }
+  .hero + .section .hotel-copy { opacity: 1; transform: none; }
+  .hero + .section .section-head .label { display: flex; justify-content: center; }
+  .hero + .section .section-head .label::before,
+  .hero + .section .section-head .label::after { transform: scaleX(1); }
   /* filas dato/valor apiladas: legibles, sin columna derecha dentada */
   .fact-row { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
   .fact-row dd { text-align: left; font-size: 0.98rem; }

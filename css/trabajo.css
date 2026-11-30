@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Hotel Príncipe — página de empleo (/trabajo)
+   Complemento de style.css: branding nuevo para el formulario legacy.
+   La markup del formulario y js/trabajo.js no cambian; aquí se estilizan
+   sus clases propias (secciones, teléfono, archivo, condicionales, toast).
+   ========================================================================== */
+
+.trabajo-wrap { max-width: 780px; padding-bottom: 3.5rem; }
+
+/* Vacante destacada bajo el page-head */
+.trabajo-vacante {
+  display: inline-block;
+  margin-top: 1.2rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  background: rgba(201, 177, 131, 0.12);
+}
+.trabajo-vacante strong { font-weight: 500; color: var(--ink); }
+
+/* Intro del formulario */
+.form-intro { margin-bottom: 1.8rem; }
+.form-intro .label { display: block; margin-bottom: 0.6rem; }
+.form-intro h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem; font-weight: 500; line-height: 1.2;
+  color: var(--ink);
+}
+.form-intro p:not(.label) { margin-top: 0.6rem; color: var(--ink-soft); font-size: 0.95rem; }
+
+/* Tarjeta del formulario — espejo de .form-card */
+.trabajo-form {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  padding: 2.5rem;
+}
+
+/* Secciones numeradas */
+.form-section-block { margin-bottom: 2.2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
+.form-section-block:last-of-type { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.form-section-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem; font-weight: 500; line-height: 1.25;
+  color: var(--ink);
+  margin-bottom: 1.5rem;
+}
+.form-section-num {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-label);
+  font-size: 0.66rem; font-weight: 500;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--gold-dark);
+}
+
+/* Selects con chevron propio (el nativo rompe la marca) */
+.trabajo-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237E6330' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+  padding-right: 2.5rem;
+}
+
+/* Asterisco y ayudas */
+.required-star { color: var(--error); }
+.form-hint { display: block; font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.35rem; }
+.form-required-note { font-size: 0.82rem; color: var(--ink-soft); margin: 1.6rem 0 1rem; }
+
+/* Preguntas largas: sentence case legible (las cortas quedan en uppercase Josefin) */
+.form-group:has(#manejo_ofimatica) label,
+.form-group:has(#exp_atencion) label,
+.form-group:has(#exp_cuadre_caja) label,
+.form-group:has(#disponibilidad_rotativa) label,
+.form-group:has(#idiomas) label,
+.form-group:has(#pregunta_situacional) label,
+.conditional-field label {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* Campos condicionales (JS alterna .visible) */
+.conditional-field {
+  display: none;
+  margin: -0.4rem 0 1.4rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--cream);
+  border-left: 3px solid var(--gold-soft);
+}
+.conditional-field.visible { display: block; }
+.conditional-field label { display: block; margin-bottom: 0.45rem; }
+.conditional-field input,
+.conditional-field textarea {
+  width: 100%;
+  font-family: var(--font-body); font-size: 0.98rem; color: var(--ink);
+  background: #FBFAF6;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius);
+  padding: 0.8rem 0.95rem;
+  min-height: 48px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.conditional-field textarea { resize: vertical; min-height: 84px; }
+.conditional-field input:focus,
+.conditional-field textarea:focus { outline: none; border-color: var(--gold); background: #FFFFFF; }
+
+/* Teléfono con prefijo +504 */
+.phone-input-wrapper { display: flex; align-items: stretch; }
+.phone-prefix {
+  display: flex; align-items: center;
+  padding: 0 0.9rem;
+  font-family: var(--font-label); font-size: 0.9rem; letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  background: var(--cream-deep);
+  border: 1px solid var(--line-input);
+  border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.phone-input-wrapper input {
+  flex: 1; min-width: 0;
+  border-radius: 0 var(--radius) var(--radius) 0 !important;
+}
+
+/* Carga de CV (input real invisible sobre el display personalizado) */
+.file-upload-wrapper { position: relative; }
+.file-upload-wrapper input[type="file"] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0; cursor: pointer;
+}
+.file-upload-display {
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 1.1rem 1.2rem;
+  border: 1.5px dashed var(--line-input);
+  border-radius: var(--radius);
+  background: #FBFAF6;
+  color: var(--ink-soft);
+  transition: border-color 0.2s ease, background 0.2s ease;
+  pointer-events: none;
+}
+.file-upload-wrapper:hover .file-upload-display,
+.file-upload-wrapper input[type="file"]:focus-visible + .file-upload-display {
+  border-color: var(--gold);
+  background: #FFFFFF;
+}
+.file-upload-display.has-file { border-style: solid; border-color: var(--ok); color: var(--ink); }
+.file-upload-display.error { border-color: var(--error); }
+.file-upload-icon { display: flex; font-size: 1.5rem; color: var(--gold-dark); }
+.file-upload-display.has-file .file-upload-icon { color: var(--ok); }
+.file-upload-text { font-size: 0.92rem; overflow-wrap: anywhere; }
+.file-format-warning {
+  display: none; align-items: center; gap: 0.4rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem; color: var(--error);
+}
+.file-format-warning.visible { display: flex; }
+
+/* Error de validación (JS añade .error) */
+.trabajo-form .error,
+.conditional-field .error { border-color: var(--error) !important; background: #FDF6F4 !important; }
+
+/* Envío */
+.form-submit-area { margin-top: 0.4rem; }
+.btn-dark {
+  width: 100%;
+  min-height: 52px;
+  background: var(--green); color: #F4F7F4; border-color: var(--green);
+}
+.btn-dark:hover { background: var(--green-dark); border-color: var(--green-dark); box-shadow: 0 4px 14px rgba(46, 75, 63, 0.22); }
+.btn-dark.loading { opacity: 0.7; cursor: wait; }
+
+/* Toast (JS: trabajo-toast trabajo-toast-{success|error} show) */
+.trabajo-toast {
+  position: fixed;
+  left: 50%; bottom: 1.4rem;
+  transform: translate(-50%, 140%);
+  z-index: 3000;
+  width: min(92vw, 480px);
+  padding: 1rem 1.3rem;
+  border-radius: var(--radius);
+  font-size: 0.92rem; line-height: 1.5;
+  color: #FBF9F4;
+  background: var(--ink);
+  box-shadow: 0 10px 30px rgba(35, 32, 25, 0.3);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+.trabajo-toast.show { transform: translate(-50%, 0); opacity: 1; }
+.trabajo-toast-success { background: var(--ok); }
+.trabajo-toast-error { background: var(--error); }
+
+/* ── Móvil ── */
+@media (max-width: 760px) {
+  .trabajo-wrap { padding-bottom: 2.6rem; }
+  .trabajo-form { padding: 1.8rem 1.4rem; }
+  .form-section-block { margin-bottom: 1.8rem; padding-bottom: 1.6rem; }
+  .form-section-title { font-size: 1.18rem; margin-bottom: 1.2rem; }
+  .conditional-field { padding: 1rem; }
+}
+@media (max-width: 400px) {
+  .trabajo-form { padding: 1.5rem 1.1rem; }
+  .phone-prefix { padding: 0 0.7rem; }
+}
