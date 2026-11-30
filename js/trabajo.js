@@ -66,15 +66,17 @@
         if (!trigger || !target) return;
 
         function update() {
-          if (trigger.value === 'si') {
+          var show = trigger.value === 'si';
+          var fields = target.querySelectorAll('input, textarea');
+          if (show) {
             target.classList.add('visible');
           } else {
             target.classList.remove('visible');
-            var inputs = target.querySelectorAll('input, textarea');
-            for (var i = 0; i < inputs.length; i++) {
-              inputs[i].value = '';
-            }
+            for (var i = 0; i < fields.length; i++) fields[i].value = '';
           }
+          // El backend exige el detalle cuando el trigger es «sí»: marcarlo obligatorio
+          // en UI para que la validación del navegador lo capture antes de enviar.
+          for (var k = 0; k < fields.length; k++) fields[k].required = show;
         }
         trigger.addEventListener('change', update);
         update();
