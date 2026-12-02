@@ -794,12 +794,12 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 .room-card.room-photo h3 { color: #F7F4EF; }
 .room-card.room-photo p { color: rgba(247, 244, 239, 0.92); }
 .room-card.room-photo:hover { border-color: var(--gold-soft); box-shadow: 0 10px 30px rgba(35, 32, 25, 0.18); }
-.room-card.dest-ceiba, .bk-room.dest-ceiba { background-image: url('../assets/images/destinos/la-ceiba.webp?v=20261201a'); }
-.room-card.dest-roatan, .bk-room.dest-roatan { background-image: url('../assets/images/destinos/roatan.webp?v=20261201a'); }
-.room-card.dest-guanaja, .bk-room.dest-guanaja { background-image: url('../assets/images/destinos/guanaja.webp?v=20261201a'); }
-.room-card.dest-copan, .bk-room.dest-copan { background-image: url('../assets/images/destinos/copan.webp?v=20261201a'); }
-.room-card.dest-cayos, .bk-room.dest-cayos { background-image: url('../assets/images/destinos/cayos-cochinos.webp?v=20261201a'); }
-.room-card.dest-trujillo, .bk-room.dest-trujillo { background-image: url('../assets/images/destinos/trujillo.webp?v=20261201a'); }
+.room-card.dest-ceiba, .bk-room.dest-ceiba { background-image: url('../assets/images/destinos/la-ceiba.webp?v=20261201b'); }
+.room-card.dest-roatan, .bk-room.dest-roatan { background-image: url('../assets/images/destinos/roatan.webp?v=20261201b'); }
+.room-card.dest-guanaja, .bk-room.dest-guanaja { background-image: url('../assets/images/destinos/guanaja.webp?v=20261201b'); }
+.room-card.dest-copan, .bk-room.dest-copan { background-image: url('../assets/images/destinos/copan.webp?v=20261201b'); }
+.room-card.dest-cayos, .bk-room.dest-cayos { background-image: url('../assets/images/destinos/cayos-cochinos.webp?v=20261201b'); }
+.room-card.dest-trujillo, .bk-room.dest-trujillo { background-image: url('../assets/images/destinos/trujillo.webp?v=20261201b'); }
 /* Encuadre por destino: zoom estático para que el sujeto domine sobre el cielo
    (La Ceiba: pico del Cangrejal a la izquierda; Cayos: cayo con palmeras al centro). */
 .room-card.room-photo.dest-ceiba { background-size: auto 135%; background-position: 22% 58%; }
