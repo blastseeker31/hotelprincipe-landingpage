@@ -19,6 +19,8 @@ Rutas:
 import hmac
 import json
 import mimetypes
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("image/webp", ".webp")
 import re
 import secrets
 import sqlite3
@@ -617,7 +619,7 @@ class Handler(BaseHTTPRequestHandler):
             "default-src 'self'; "
             "script-src 'self' https://static.cloudflareinsights.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src https://fonts.gstatic.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data:; "
             "frame-src https://www.google.com; "
             "connect-src 'self' https://cloudflareinsights.com; "
@@ -714,7 +716,7 @@ class Handler(BaseHTTPRequestHandler):
         if ctype.startswith("text/html"):
             extra["Cache-Control"] = "no-cache"
         else:
-            extra["Cache-Control"] = "public, max-age=3600"
+            extra["Cache-Control"] = "public, max-age=2592000, immutable"
         self._send(200, body, ctype, extra)
 
     # -- POST ----------------------------------------------------------------

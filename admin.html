@@ -7,16 +7,18 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" sizes="512x512" href="/assets/images/crown-favicon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Josefin+Sans:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261130a">
+  <link rel="preload" href="/assets/fonts/eb-garamond-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/lora-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=20261201a">
 </head>
 <body>
   <header class="nav scrolled">
     <div class="wrap nav-inner">
       <a class="nav-logo" href="/" aria-label="Hotel Príncipe — inicio">
-        <img src="/assets/images/logo-hotel-principe.png" alt="Hotel Príncipe" width="141" height="52">
+        <picture>
+          <source srcset="/assets/images/logo-hotel-principe.webp?v=20261201a" type="image/webp">
+          <img src="/assets/images/logo-hotel-principe.png?v=20261201a" alt="Hotel Príncipe" width="141" height="52">
+        </picture>
       </a>
       <span class="label">Panel de reservas</span>
     </div>

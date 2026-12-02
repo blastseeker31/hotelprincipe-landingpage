@@ -4,6 +4,12 @@
    Tipografía: EB Garamond (títulos) · Lora (cuerpo) · Josefin Sans (labels)
    ========================================================================== */
 
+/* Fuentes autohospedadas (subset latin, variables) — sin cadena render-blocking de Google Fonts */
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 600; font-display: swap; src: url("../assets/fonts/eb-garamond-latin.woff2?v=20261201a") format("woff2"); }
+@font-face { font-family: "Lora"; font-style: normal; font-weight: 400 500; font-display: swap; src: url("../assets/fonts/lora-latin.woff2?v=20261201a") format("woff2"); }
+@font-face { font-family: "Lora"; font-style: italic; font-weight: 400 500; font-display: swap; src: url("../assets/fonts/lora-italic-latin.woff2?v=20261201a") format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-style: normal; font-weight: 400 500; font-display: swap; src: url("../assets/fonts/josefin-sans-latin.woff2?v=20261201a") format("woff2"); }
+
 :root {
   --cream: #F7F4EF;
   --cream-deep: #EFEAE0;
@@ -788,12 +794,12 @@ html.js .reveal.revealed { opacity: 1; transform: none; }
 .room-card.room-photo h3 { color: #F7F4EF; }
 .room-card.room-photo p { color: rgba(247, 244, 239, 0.92); }
 .room-card.room-photo:hover { border-color: var(--gold-soft); box-shadow: 0 10px 30px rgba(35, 32, 25, 0.18); }
-.room-card.dest-ceiba, .bk-room.dest-ceiba { background-image: url('../assets/images/destinos/la-ceiba.jpg'); }
-.room-card.dest-roatan, .bk-room.dest-roatan { background-image: url('../assets/images/destinos/roatan.jpg'); }
-.room-card.dest-guanaja, .bk-room.dest-guanaja { background-image: url('../assets/images/destinos/guanaja.jpg'); }
-.room-card.dest-copan, .bk-room.dest-copan { background-image: url('../assets/images/destinos/copan.jpg'); }
-.room-card.dest-cayos, .bk-room.dest-cayos { background-image: url('../assets/images/destinos/cayos-cochinos.jpg'); }
-.room-card.dest-trujillo, .bk-room.dest-trujillo { background-image: url('../assets/images/destinos/trujillo.jpg'); }
+.room-card.dest-ceiba, .bk-room.dest-ceiba { background-image: url('../assets/images/destinos/la-ceiba.webp?v=20261201a'); }
+.room-card.dest-roatan, .bk-room.dest-roatan { background-image: url('../assets/images/destinos/roatan.webp?v=20261201a'); }
+.room-card.dest-guanaja, .bk-room.dest-guanaja { background-image: url('../assets/images/destinos/guanaja.webp?v=20261201a'); }
+.room-card.dest-copan, .bk-room.dest-copan { background-image: url('../assets/images/destinos/copan.webp?v=20261201a'); }
+.room-card.dest-cayos, .bk-room.dest-cayos { background-image: url('../assets/images/destinos/cayos-cochinos.webp?v=20261201a'); }
+.room-card.dest-trujillo, .bk-room.dest-trujillo { background-image: url('../assets/images/destinos/trujillo.webp?v=20261201a'); }
 /* Encuadre por destino: zoom estático para que el sujeto domine sobre el cielo
    (La Ceiba: pico del Cangrejal a la izquierda; Cayos: cayo con palmeras al centro). */
 .room-card.room-photo.dest-ceiba { background-size: auto 135%; background-position: 22% 58%; }

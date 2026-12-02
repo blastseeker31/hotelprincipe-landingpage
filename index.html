@@ -26,10 +26,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Josefin+Sans:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20261130a">
+  <link rel="preload" href="/assets/fonts/eb-garamond-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/lora-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="/assets/images/hero-plaza-movil.webp?v=20261201a" media="(max-width: 760px)" fetchpriority="high">
+  <link rel="preload" as="image" href="/assets/images/hero-plaza-mejorada.webp?v=20261201a" media="(min-width: 761px)" fetchpriority="high">
+  <link rel="stylesheet" href="/css/style.css?v=20261201a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -72,7 +73,10 @@
   <header class="nav" id="nav">
     <div class="wrap nav-inner">
       <a class="nav-logo" href="/" aria-label="Hotel Príncipe — inicio">
-        <img src="/assets/images/logo-hotel-principe.png" alt="Hotel Príncipe" width="141" height="52">
+        <picture>
+          <source srcset="/assets/images/logo-hotel-principe.webp?v=20261201a" type="image/webp">
+          <img src="/assets/images/logo-hotel-principe.png?v=20261201a" alt="Hotel Príncipe" width="141" height="52">
+        </picture>
       </a>
       <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -94,8 +98,10 @@
     <!-- Hero -->
     <section class="hero">
       <picture>
-        <source media="(max-width: 760px)" srcset="/assets/images/hero-plaza-movil.jpg?v=20261129a">
-        <img class="hero-bg" src="/assets/images/hero-plaza-mejorada.jpg" alt="Hotel Príncipe, en el corazón de La Ceiba, Honduras" width="1920" height="815" fetchpriority="high">
+        <source media="(max-width: 760px)" srcset="/assets/images/hero-plaza-movil.webp?v=20261201a" type="image/webp">
+        <source media="(max-width: 760px)" srcset="/assets/images/hero-plaza-movil.jpg?v=20261201a">
+        <source srcset="/assets/images/hero-plaza-mejorada.webp?v=20261201a" type="image/webp">
+        <img class="hero-bg" src="/assets/images/hero-plaza-mejorada.jpg?v=20261201a" alt="Hotel Príncipe, en el corazón de La Ceiba, Honduras" width="1920" height="815" fetchpriority="high">
       </picture>
       <div class="hero-overlay" aria-hidden="true"></div>
       <div class="wrap hero-wrap">
@@ -192,19 +198,31 @@
         </div>
         <div class="room-gallery">
           <figure class="room-shot">
-            <img src="/assets/images/habitacion-sencilla.jpg" alt="Habitación sencilla del Hotel Príncipe con cama, cabecero de madera, espejo de pie y tríptico de aves en la pared" width="1400" height="1043" loading="lazy" decoding="async">
+            <picture>
+              <source srcset="/assets/images/habitacion-sencilla.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/habitacion-sencilla.jpg?v=20261201a" alt="Habitación sencilla del Hotel Príncipe con cama, cabecero de madera, espejo de pie y tríptico de aves en la pared" width="1400" height="1043" loading="lazy" decoding="async">
+            </picture>
             <figcaption>Habitación sencilla</figcaption>
           </figure>
           <figure class="room-shot">
-            <img src="/assets/images/habitacion-doble.jpg" alt="Habitación doble del Hotel Príncipe con dos camas y detalle de bienvenida en toallas" width="1400" height="1042" loading="lazy" decoding="async">
+            <picture>
+              <source srcset="/assets/images/habitacion-doble.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/habitacion-doble.jpg?v=20261201a" alt="Habitación doble del Hotel Príncipe con dos camas y detalle de bienvenida en toallas" width="1400" height="1042" loading="lazy" decoding="async">
+            </picture>
             <figcaption>Habitación doble</figcaption>
           </figure>
           <figure class="room-shot">
-            <img src="/assets/images/habitacion-triple.jpg" alt="Habitación triple del Hotel Príncipe con tres camas, aire acondicionado y televisor de pantalla plana" width="1400" height="1042" loading="lazy" decoding="async">
+            <picture>
+              <source srcset="/assets/images/habitacion-triple.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/habitacion-triple.jpg?v=20261201a" alt="Habitación triple del Hotel Príncipe con tres camas, aire acondicionado y televisor de pantalla plana" width="1400" height="1042" loading="lazy" decoding="async">
+            </picture>
             <figcaption>Habitación triple</figcaption>
           </figure>
           <figure class="room-shot">
-            <img src="/assets/images/recepcion.jpg" alt="Zona de recepción y espera del Hotel Príncipe con mostrador de madera, sofás, mesa de centro con jarrón y el banner del hotel" width="1000" height="744" loading="lazy" decoding="async">
+            <picture>
+              <source srcset="/assets/images/recepcion.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/recepcion.jpg?v=20261201a" alt="Zona de recepción y espera del Hotel Príncipe con mostrador de madera, sofás, mesa de centro con jarrón y el banner del hotel" width="1000" height="744" loading="lazy" decoding="async">
+            </picture>
             <figcaption>Recepción</figcaption>
           </figure>
         </div>
@@ -254,17 +272,26 @@
         </div>
         <figure class="facade-figure plaza-figure">
           <div class="facade-frame">
-            <img src="/assets/images/hero-plaza-mejorada.jpg" alt="Fachada de Los Almendros Plaza al atardecer: la joyería El Diamante, el restaurante Los Almendros, Los Almendros Coffee y Farmacia Suyapa en la planta baja del hotel" width="1920" height="815" loading="lazy" decoding="async">
+            <picture>
+              <source srcset="/assets/images/hero-plaza-mejorada.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/hero-plaza-mejorada.jpg?v=20261201a" alt="Fachada de Los Almendros Plaza al atardecer: la joyería El Diamante, el restaurante Los Almendros, Los Almendros Coffee y Farmacia Suyapa en la planta baja del hotel" width="1920" height="815" loading="lazy" decoding="async">
+            </picture>
           </div>
           <figcaption><strong>Los Almendros Plaza</strong>, en la planta baja del hotel: joyería, restaurante, café y farmacia.</figcaption>
         </figure>
         <div class="plaza-grid">
           <article class="plaza-card plaza-card--feature">
             <div class="plaza-feature-photo">
-              <img src="/assets/images/plaza-almendros-plato.jpg" alt="Mesero de Los Almendros presentando un plato de almuerzo: carne en salsa, arroz amarillo, vegetales y maíz dulce" width="1600" height="679" loading="lazy" decoding="async">
+              <picture>
+                <source srcset="/assets/images/plaza-almendros-plato.webp?v=20261201a" type="image/webp">
+                <img src="/assets/images/plaza-almendros-plato.jpg?v=20261201a" alt="Mesero de Los Almendros presentando un plato de almuerzo: carne en salsa, arroz amarillo, vegetales y maíz dulce" width="1600" height="679" loading="lazy" decoding="async">
+              </picture>
             </div>
             <div class="plaza-feature-body">
-              <img class="plaza-logo" src="/assets/images/logo-los-almendros.png" alt="Logotipo del Restaurante Los Almendros — Lo mejor en comida" width="800" height="210" loading="lazy" decoding="async">
+              <picture>
+                <source srcset="/assets/images/logo-los-almendros.webp?v=20261201a" type="image/webp">
+                <img class="plaza-logo" src="/assets/images/logo-los-almendros.png?v=20261201a" alt="Logotipo del Restaurante Los Almendros — Lo mejor en comida" width="800" height="210" loading="lazy" decoding="async">
+              </picture>
               <span class="plaza-cat">Restaurante</span>
               <h3>Restaurante Los Almendros</h3>
               <p>Cocina ceibeña con sabor de casa: desayunos y almuerzos en un restaurante independiente de la plaza.</p>
@@ -397,7 +424,10 @@
       <div class="footer-grid">
         <div>
           <div class="footer-logo">
-            <img src="/assets/images/logo-hotel-principe.png" alt="Hotel Príncipe" width="173" height="64" loading="lazy">
+            <picture>
+              <source srcset="/assets/images/logo-hotel-principe.webp?v=20261201a" type="image/webp">
+              <img src="/assets/images/logo-hotel-principe.png?v=20261201a" alt="Hotel Príncipe" width="173" height="64" loading="lazy">
+            </picture>
           </div>
           <address>Barrio El Centro, entre Avenida San Isidro y Avenida 14 de Julio, 7 Calle, La Ceiba, Atlántida, Honduras</address>
         </div>
