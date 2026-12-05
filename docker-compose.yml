@@ -11,6 +11,7 @@ services:
       PORT: "8080"
     volumes:
       - ./data:/app/data
+      - ./rclone.conf:/config/rclone/rclone.conf:ro
     networks:
       - proyectitos
 

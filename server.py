@@ -92,6 +92,11 @@ MAX_BODY = 64 * 1024          # 64 KB
 MAX_BODY_TRABAJO = 6 * 1024 * 1024   # multipart con CV (empleo)
 MAX_CV_SIZE = 5 * 1024 * 1024
 SUBMISSIONS_DIR = DATA_DIR / "submissions"
+
+# --- Google Drive (postulaciones) vía rclone montado en el contenedor ---
+GDRIVE_BASE = "gdrive:Postulaciones Hotel Príncipe"
+GDRIVE_CARPETAS = {"recepcion": "Recepcionista", "limpieza": "Limpieza"}
+RCLONE_CONFIG = cfg("RCLONE_CONFIG", "/config/rclone/rclone.conf")
 SOLICITUD_LIMITS = {
     "nombre": 120, "telefono": 9,
     "email": 100, "residencia": 150, "pregunta_situacional": 1500,
@@ -382,26 +387,131 @@ def notificar_telegram(datos, codigo):
         print(f"[TG] error enviando {codigo}: {exc}", flush=True)
 
 
-def _smtp_send(asunto, lineas):
-    """Envía un correo plano vía SMTP (Gmail STARTTLS). Devuelve True si salió."""
+def _render_email_html(lineas, drive_links=None):
+    """HTML con estilos inline, logo embebido (CID) y layout de tablas (Gmail/Outlook).
+    Líneas 'Clave: valor' → filas de tabla; '— SECCIÓN —' → header dorado;
+    línea de 6 dígitos → caja OTP. drive_links: [(etiqueta, url), ...] → botones."""
+    import html as _h
+    rows = []
+    first = True
+    for ln in lineas:
+        esc = _h.escape(ln)
+        s = ln.strip()
+        if not s:
+            rows.append('<tr><td colspan="2" style="height:8px;line-height:8px;font-size:8px;">&nbsp;</td></tr>')
+            continue
+        if first:
+            first = False
+            continue  # la primera línea va en el header con el logo
+        if s.startswith("—") and s.endswith("—") and len(s) < 60:
+            rows.append(
+                '<tr><td colspan="2" style="padding:20px 0 8px 0;border-top:1px solid #E8E2D5;">'
+                f'<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;'
+                f'letter-spacing:2px;color:#9B7B3A;text-transform:uppercase;">{_h.escape(s.strip("— "))}</div>'
+                '</td></tr>')
+            continue
+        if re.fullmatch(r"\d{6}", s):
+            rows.append(
+                '<tr><td colspan="2" style="padding:10px 0 16px 0;text-align:center;">'
+                '<div style="display:inline-block;background:#F7F4EF;border:2px solid #9B7B3A;border-radius:8px;'
+                'padding:12px 28px;font-family:\'Courier New\',monospace;font-size:30px;font-weight:bold;'
+                f'letter-spacing:8px;color:#262626;">{s}</div></td></tr>')
+        elif ": " in ln:
+            k, v = ln.split(": ", 1)
+            rows.append(
+                '<tr>'
+                f'<td width="42%" style="padding:6px 14px 6px 0;font-family:Arial,Helvetica,sans-serif;'
+                f'font-size:14px;color:#8a8a8a;vertical-align:top;word-break:break-word;">{_h.escape(k)}</td>'
+                f'<td width="58%" style="padding:6px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;'
+                f'color:#262626;font-weight:bold;vertical-align:top;word-break:break-word;">{_h.escape(v)}</td>'
+                '</tr>')
+        else:
+            rows.append(
+                f'<tr><td colspan="2" style="padding:6px 0;font-family:Arial,Helvetica,sans-serif;'
+                f'font-size:14px;color:#444444;line-height:1.6;word-break:break-word;">{esc}</td></tr>')
+    inner = "".join(rows)
+    botones = ""
+    for etiqueta, url in (drive_links or []):
+        botones += (
+            '<tr><td colspan="2" style="padding:8px 0;text-align:center;">'
+            f'<a href="{_h.escape(url, quote=True)}" style="display:inline-block;background-color:#9B7B3A;'
+            'color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;'
+            'text-decoration:none;padding:12px 28px;border-radius:6px;">'
+            f'{_h.escape(etiqueta)} &#8594;</a></td></tr>')
+        botones += (
+            f'<tr><td colspan="2" style="padding:0 0 6px 0;text-align:center;font-family:Arial,Helvetica,sans-serif;'
+            f'font-size:11px;color:#9a9a9a;word-break:break-all;">{_h.escape(url)}</td></tr>')
+    titulo = _h.escape(lineas[0]) if lineas else ""
+    return f'''<div style="background-color:#F7F4EF;padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border:1px solid #E8E2D5;border-radius:10px;background:#ffffff;overflow:hidden;">
+<tr><td style="background-color:#9B7B3A;padding:22px 24px;text-align:center;">
+<img src="cid:logo-hotel" alt="Hotel Príncipe" width="260" style="display:inline-block;max-width:260px;width:100%;height:auto;background:#ffffff;border-radius:8px;padding:8px 12px;" />
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#F3E9D2;margin-top:10px;letter-spacing:1px;">Barrio El Centro, La Ceiba, Atl&aacute;ntida &mdash; Honduras &bull; +504 2443-0516</div>
+</td></tr>
+<tr><td style="padding:22px 26px 6px 26px;">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;color:#9B7B3A;font-weight:bold;padding-bottom:14px;border-bottom:2px solid #F0EAE0;">{titulo}</div>
+</td></tr>
+<tr><td style="padding:10px 26px 24px 26px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{inner}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding-top:12px;">{botones}</table>
+</td></tr>
+<tr><td style="background-color:#F7F4EF;padding:14px 24px;text-align:center;border-top:1px solid #E8E2D5;">
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9a9a9a;">Correo generado autom&aacute;ticamente por el sistema del Hotel Pr&iacute;ncipe. No responda a este mensaje.</div>
+</td></tr>
+</table>
+</div>'''
+
+
+LOGO_EMAIL = BASE_DIR / "assets" / "images" / "logo-email.png"
+
+
+def _smtp_send(asunto, lineas, adjuntos=None, drive_links=None):
+    """Correo multipart: plain + HTML branded (logo CID) + adjuntos PDF.
+    adjuntos: [(nombre_archivo, Path), ...]"""
     if not SMTP_USER or not SMTP_PASS:
         print(f"[MAIL] no configurado — '{asunto}' queda solo en SQLite", flush=True)
         return False
     import smtplib, ssl
+    from email.mime.application import MIMEApplication
+    from email.mime.image import MIMEImage
+    from email.mime.multipart import MIMEMultipart
     from email.mime.text import MIMEText
     from email.utils import formataddr
-    msg = MIMEText("\n".join(lineas), "plain", "utf-8")
+    msg = MIMEMultipart("related")
     msg["From"] = formataddr((MAIL_FROM_NAME, SMTP_USER))
     msg["To"] = MAIL_TO
     msg["Subject"] = asunto
+    alt = MIMEMultipart("alternative")
+    alt.attach(MIMEText("\n".join(lineas), "plain", "utf-8"))
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as srv:
+        alt.attach(MIMEText(_render_email_html(lineas, drive_links), "html", "utf-8"))
+    except Exception as exc:
+        print(f"[MAIL] fallo render HTML, se envía solo plain: {exc}", flush=True)
+    msg.attach(alt)
+    try:
+        if LOGO_EMAIL.is_file():
+            logo = MIMEImage(LOGO_EMAIL.read_bytes(), _subtype="png")
+            logo.add_header("Content-ID", "<logo-hotel>")
+            logo.add_header("Content-Disposition", "inline", filename="logo-hotel.png")
+            msg.attach(logo)
+    except Exception as exc:
+        print(f"[MAIL] logo no embebido: {exc}", flush=True)
+    for nombre, ruta in (adjuntos or []):
+        try:
+            pdf = MIMEApplication(Path(ruta).read_bytes(), _subtype="pdf")
+            pdf.add_header("Content-Disposition", "attachment",
+                           filename=("utf-8", "", nombre))
+            msg.attach(pdf)
+        except Exception as exc:
+            print(f"[MAIL] adjunto {nombre} falló: {exc}", flush=True)
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as srv:
             srv.ehlo()
             srv.starttls(context=ssl.create_default_context())
             srv.ehlo()
             srv.login(SMTP_USER, SMTP_PASS)
             srv.sendmail(SMTP_USER, [MAIL_TO], msg.as_string())
-        print(f"[MAIL] enviado: {asunto}", flush=True)
+        print(f"[MAIL] enviado: {asunto} ({len(adjuntos or [])} adjuntos)", flush=True)
         return True
     except Exception as exc:
         print(f"[MAIL] error '{asunto}': {exc}", flush=True)
@@ -409,8 +519,205 @@ def _smtp_send(asunto, lineas):
 
 
 def notificar_email(asunto, lineas):
-    """Envía un correo plano al admin. No bloquea el flujo principal."""
+    """Envía un correo al admin. No bloquea el flujo principal."""
     _smtp_send(asunto, lineas)
+
+
+# ---------------------------------------------------------------------------
+# Resumen de solicitud en PDF (stdlib puro — generador PDF mínimo)
+# ---------------------------------------------------------------------------
+
+def _generar_resumen_pdf(lineas):
+    """Genera un PDF con la información del formulario. Stdlib puro."""
+    import textwrap
+    out = []          # líneas ya envueltas
+    for ln in lineas:
+        if ln.startswith("—") and ln.endswith("—"):
+            out.append("")
+            out.append(ln)
+            out.append("")
+        elif ln:
+            out.extend(textwrap.wrap(ln, 92) or [""])
+        else:
+            out.append("")
+    pages = []
+    page, y = [], 750
+    for ln in out:
+        page.append(ln)
+        y -= 15
+        if y < 60:
+            pages.append(page)
+            page, y = [], 750
+    if page:
+        pages.append(page)
+
+    def _esc(s):
+        # WinAnsi/cp1252 soporta acentos, ¿, ¡, — nativamente
+        return s.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
+
+    streams = []
+    for pg in pages:
+        ops = ["BT", "/F1 16 Tf", "1 0 0 1 50 790 Tm", "0.608 0.482 0.227 rg",
+               f"({_esc('HOTEL PRINCIPE - SOLICITUD DE EMPLEO')}) Tj", "ET",
+               "0.608 0.482 0.227 RG", "1 w", "50 782 m 545 782 l S",
+               "BT", "/F1 10.5 Tf", "0 0 0 rg", "1 0 0 1 50 760 Tm", "15 TL"]
+        for ln in pg:
+            if ln.startswith("—") and ln.endswith("—"):
+                ops.append("/F2 11 Tf")
+                ops.append(f"({_esc(ln.strip('— '))}) Tj")
+                ops.append("/F1 10.5 Tf")
+            elif ln:
+                ops.append(f"({_esc(ln)}) Tj")
+            ops.append("T*")
+        ops.append("ET")
+        streams.append("\n".join(ops).encode("cp1252", errors="replace"))
+
+    objs = []
+    def add(content):
+        objs.append(content)
+        return len(objs)
+
+    n_pages = len(streams)
+    font1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+    font2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+    page_ids, stream_ids = [], []
+    for st in streams:
+        stream_ids.append(add(b"<< /Length %d >>\nstream\n" % len(st) + st + b"\nendstream"))
+    # objetos de página (el id de /Pages se reserva primero para referenciarlo)
+    pages_obj_id = add(None)
+    for i in range(n_pages):
+        page_ids.append(add(
+            ("<< /Type /Page /Parent %d 0 R /MediaBox [0 0 595 842] "
+             "/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> >> /Contents %d 0 R >>"
+             % (pages_obj_id, font1, font2, stream_ids[i])).encode()))
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objs[pages_obj_id - 1] = (
+        "<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, n_pages)).encode()
+    cat_id = add(f"<< /Type /Catalog /Pages {pages_obj_id} 0 R >>".encode())
+
+    pdf = b"%PDF-1.4\n"
+    offsets = []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref_pos = len(pdf)
+    pdf += b"xref\n0 %d\n" % (len(objs) + 1)
+    pdf += b"0000000000 65535 f \n"
+    for off in offsets:
+        pdf += b"%010d 00000 n \n" % off
+    pdf += (b"trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF" %
+            (len(objs) + 1, cat_id, xref_pos))
+    return pdf
+
+
+def _slug(nombre, max_len=60):
+    s = re.sub(r"[^\w\s-]", "", nombre or "candidato", flags=re.UNICODE).strip()
+    s = re.sub(r"[\s_]+", "_", s)
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    return s[:max_len] or "candidato"
+
+
+def publicar_solicitud_gdrive(datos, sid):
+    """Sube CV + PDF resumen a GDrive vía rclone. Devuelve ([(nombre, url, path)], carpeta)."""
+    import os
+    import subprocess
+    carpeta = GDRIVE_CARPETAS.get(datos.get("puesto", ""), "Recepcionista")
+    remoto = f"{GDRIVE_BASE}/{carpeta}"
+    cv_local = SUBMISSIONS_DIR / f"CV_{sid}.pdf"
+    slug = _slug(datos.get("nombre", ""))
+    env = {**os.environ, "RCLONE_CONFIG": RCLONE_CONFIG}
+
+    # 1) PDF resumen con la info del formulario
+    resumen_lineas = _lineas_solicitud(datos, sid, include_cv_note=False)
+    resumen_local = SUBMISSIONS_DIR / f"Solicitud_{sid}_{slug}.pdf"
+    try:
+        resumen_local.write_bytes(_generar_resumen_pdf(resumen_lineas))
+        resumen_local.chmod(0o600)
+    except Exception as exc:
+        print(f"[GDRIVE] error generando PDF resumen #{sid}: {exc}", flush=True)
+        return None, carpeta
+
+    # 2) subir ambos archivos y obtener links compartibles
+    subidos = []
+    for local, nombre_remoto in (
+        (resumen_local, f"Solicitud_{sid}_{slug}.pdf"),
+        (cv_local, f"CV_{sid}_{slug}.pdf"),
+    ):
+        if not local.is_file():
+            print(f"[GDRIVE] falta archivo local {local} — se omite", flush=True)
+            continue
+        try:
+            r = subprocess.run(
+                ["rclone", "copyto", str(local), f"{remoto}/{nombre_remoto}",
+                 "--drive-chunk-size", "8M", "--retries", "2"],
+                capture_output=True, text=True, timeout=180, env=env)
+            if r.returncode != 0:
+                print(f"[GDRIVE] fallo subiendo {nombre_remoto}: {r.stderr[:300]}", flush=True)
+                continue
+            lr = subprocess.run(["rclone", "link", f"{remoto}/{nombre_remoto}"],
+                                capture_output=True, text=True, timeout=60, env=env)
+            url = lr.stdout.strip() if lr.returncode == 0 else ""
+            subidos.append((nombre_remoto, url, local))
+            print(f"[GDRIVE] subido {carpeta}/{nombre_remoto}", flush=True)
+        except Exception as exc:
+            print(f"[GDRIVE] excepción con {nombre_remoto}: {exc}", flush=True)
+    return subidos, carpeta
+
+
+def _lineas_solicitud(datos, sid, include_cv_note=True):
+    """Construye las líneas completas de una solicitud (para email y PDF)."""
+    etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
+    lineas = [
+        "NUEVA SOLICITUD DE EMPLEO — Hotel Príncipe",
+        f"ID de solicitud: {sid}",
+        f"Puesto solicitado: {etiqueta}",
+        f"Fecha de recepción: {datetime.now(HN_TZ).strftime('%d/%m/%Y %H:%M')}",
+        "— DATOS PERSONALES —",
+        f"Nombre completo: {datos['nombre']}",
+        f"Sexo: {_hum(datos.get('sexo'))}",
+        f"Edad: {datos['edad']} años",
+        f"Teléfono: {datos['telefono']}",
+        f"Correo electrónico: {datos['email']}",
+        f"Lugar de residencia: {datos['residencia']}",
+        "— FORMACIÓN ACADÉMICA —",
+        f"Nivel académico: {_hum(datos.get('nivel_academico'))}",
+    ]
+    if datos.get("area_estudio"):
+        lineas.append(f"Área de estudio: {datos['area_estudio']}")
+    if datos.get("puesto") == "limpieza":
+        lineas += [
+            "— EXPERIENCIA EN LIMPIEZA —",
+            f"¿Tiene experiencia en limpieza?: {_hum(datos.get('exp_limpieza'))}",
+        ]
+        if datos.get("detalle_exp_limpieza"):
+            lineas.append(f"Detalle de la experiencia: {datos['detalle_exp_limpieza']}")
+        lineas += [
+            f"Conocimiento de productos de limpieza: {_hum(datos.get('productos_limpieza'))}",
+            f"¿Acepta turnos rotativos?: {_hum(datos.get('disponibilidad_rotativa'))}",
+            f"¿Puede realizar esfuerzo físico?: {_hum(datos.get('esfuerzo_fisico'))}",
+        ]
+        if datos.get("revision_habitacion"):
+            lineas += ["— REVISIÓN DE HABITACIÓN —", f"{datos['revision_habitacion']}"]
+    else:
+        lineas += [
+            "— PERFIL PROFESIONAL —",
+            f"Manejo de ofimática: {_hum(datos.get('manejo_ofimatica'))}",
+            f"¿Experiencia en atención al cliente?: {_hum(datos.get('exp_atencion'))}",
+        ]
+        if datos.get("detalle_exp_atencion"):
+            lineas.append(f"Detalle de la experiencia: {datos['detalle_exp_atencion']}")
+        lineas += [
+            f"¿Experiencia en cuadre de caja?: {_hum(datos.get('exp_cuadre_caja'))}",
+            f"¿Acepta turnos rotativos?: {_hum(datos.get('disponibilidad_rotativa'))}",
+            f"¿Domina otros idiomas?: {_hum(datos.get('idiomas'))}",
+        ]
+        if datos.get("detalle_idiomas"):
+            lineas.append(f"Idiomas que domina: {datos['detalle_idiomas']}")
+    lineas += ["— PRUEBA SITUACIONAL —", f"{datos['pregunta_situacional']}"]
+    if include_cv_note:
+        lineas.append("El currículum (PDF) se adjunta a este correo y queda guardado en Google Drive.")
+    return lineas
 
 
 def _admin_secret():
@@ -454,36 +761,42 @@ def notificar_reserva(datos, codigo):
     notificar_email(f"Nueva reserva {codigo} — Hotel Príncipe", lineas)
 
 
-def notificar_solicitud(datos, sid):
-    etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
-    lineas = [
-        "NUEVA SOLICITUD DE EMPLEO — Hotel Príncipe",
-        f"ID: {sid}",
-        f"Puesto: {etiqueta}",
-        f"Nombre: {datos['nombre']}",
-        f"Sexo: {datos['sexo']}  |  Edad: {datos['edad']}",
-        f"Nivel: {datos['nivel_academico']}",
-        f"Teléfono: {datos['telefono']}",
-        f"Correo: {datos['email']}",
-        f"Residencia: {datos['residencia']}",
-    ]
-    if datos.get("puesto") == "limpieza":
-        lineas += [
-            f"Exp. limpieza: {datos.get('exp_limpieza', '')}"
-            + (f" — {datos['detalle_exp_limpieza']}" if datos.get("detalle_exp_limpieza") else ""),
-            f"Productos: {datos.get('productos_limpieza', '')}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Esfuerzo físico: {datos.get('esfuerzo_fisico', '')}",
-            f"Pregunta situacional: {datos['pregunta_situacional']}",
-            f"Revisión de habitación: {datos.get('revision_habitacion', '')}",
-        ]
-    else:
-        lineas += [
-            f"Área: {datos.get('area_estudio', '')}  |  Ofimática: {datos.get('manejo_ofimatica', '')}",
-            f"Exp. atención: {datos.get('exp_atencion', '')}  |  Cuadre caja: {datos.get('exp_cuadre_caja', '')}  |  Rotativa: {datos['disponibilidad_rotativa']}  |  Idiomas: {datos.get('idiomas', '')}",
-            f"Pregunta situacional: {datos['pregunta_situacional']}",
-        ]
-    lineas.append("El CV queda privado en el servidor; descárguelo desde el panel de administración con su llave.")
-    notificar_email(f"Nueva solicitud de empleo #{sid} ({etiqueta}) — Hotel Príncipe", lineas)
+def _hum(v):
+    """Humaniza valores de enums del formulario."""
+    v = str(v or "").strip()
+    mapa = {
+        "si": "Sí", "no": "No", "basico": "Básico", "intermedio": "Intermedio",
+        "avanzado": "Avanzado", "masculino": "Masculino", "femenino": "Femenino",
+        "bachillerato": "Bachillerato", "pasante": "Pasante universitario",
+        "licenciatura": "Licenciatura", "primaria": "Primaria", "secundaria": "Secundaria",
+        "recepcion": "Recepcionista", "limpieza": "Personal de limpieza",
+    }
+    return mapa.get(v.lower(), v) if v else "—"
 
+
+def notificar_solicitud(datos, sid):
+    """Flujo completo: GDrive (CV + PDF resumen) → email branded con adjuntos y links."""
+    etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
+    lineas = _lineas_solicitud(datos, sid)
+
+    adjuntos, drive_links = [], []
+    try:
+        subidos, carpeta = publicar_solicitud_gdrive(datos, sid)
+        for nombre, url, local in (subidos or []):
+            adjuntos.append((nombre, local))
+            if url:
+                if nombre.startswith("CV_"):
+                    drive_links.append((f"Ver CV en Google Drive ({carpeta})", url))
+                else:
+                    drive_links.append((f"Ver ficha de solicitud en Google Drive ({carpeta})", url))
+        if not drive_links:
+            lineas.append("⚠️ No se pudo subir a Google Drive; los PDF adjuntos son la copia local.")
+    except Exception as exc:
+        print(f"[GDRIVE] excepción publicando #{sid}: {exc}", flush=True)
+        lineas.append(f"⚠️ Falló la subida a Google Drive: {exc}. Los PDF adjuntos son la copia local.")
+
+    _smtp_send(f"Nueva solicitud de empleo #{sid} ({etiqueta}) — Hotel Príncipe",
+               lineas, adjuntos=adjuntos, drive_links=drive_links)
 
 # ---------------------------------------------------------------------------
 # Handler HTTP
