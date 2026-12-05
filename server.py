@@ -405,58 +405,59 @@ def _render_email_html(lineas, drive_links=None):
             continue  # la primera línea va en el header con el logo
         if s.startswith("—") and s.endswith("—") and len(s) < 60:
             rows.append(
-                '<tr><td colspan="2" style="padding:20px 0 8px 0;border-top:1px solid #E8E2D5;">'
+                '<tr><td colspan="2" style="padding:20px 0 8px 0;border-top:1px solid #E4ECEE;">'
                 f'<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;'
-                f'letter-spacing:2px;color:#9B7B3A;text-transform:uppercase;">{_h.escape(s.strip("— "))}</div>'
+                f'letter-spacing:2px;color:#1F8A99;text-transform:uppercase;">{_h.escape(s.strip("— "))}</div>'
                 '</td></tr>')
             continue
         if re.fullmatch(r"\d{6}", s):
             rows.append(
                 '<tr><td colspan="2" style="padding:10px 0 16px 0;text-align:center;">'
-                '<div style="display:inline-block;background:#F7F4EF;border:2px solid #9B7B3A;border-radius:8px;'
+                '<div style="display:inline-block;background:#EEF6F7;border:2px solid #1F8A99;border-radius:8px;'
                 'padding:12px 28px;font-family:\'Courier New\',monospace;font-size:30px;font-weight:bold;'
                 f'letter-spacing:8px;color:#262626;">{s}</div></td></tr>')
         elif ": " in ln:
             k, v = ln.split(": ", 1)
             rows.append(
                 '<tr>'
-                f'<td width="42%" style="padding:6px 14px 6px 0;font-family:Arial,Helvetica,sans-serif;'
-                f'font-size:14px;color:#8a8a8a;vertical-align:top;word-break:break-word;">{_h.escape(k)}</td>'
-                f'<td width="58%" style="padding:6px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;'
-                f'color:#262626;font-weight:bold;vertical-align:top;word-break:break-word;">{_h.escape(v)}</td>'
+                f'<td width="42%" style="padding:7px 14px 7px 0;font-family:Arial,Helvetica,sans-serif;'
+                f'font-size:14px;color:#6B8A91;vertical-align:top;word-break:break-word;">{_h.escape(k)}</td>'
+                f'<td width="58%" style="padding:7px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;'
+                f'color:#12333B;font-weight:bold;vertical-align:top;word-break:break-word;">{_h.escape(v)}</td>'
                 '</tr>')
         else:
             rows.append(
                 f'<tr><td colspan="2" style="padding:6px 0;font-family:Arial,Helvetica,sans-serif;'
-                f'font-size:14px;color:#444444;line-height:1.6;word-break:break-word;">{esc}</td></tr>')
+                f'font-size:14px;color:#3D5A62;line-height:1.6;word-break:break-word;">{esc}</td></tr>')
     inner = "".join(rows)
     botones = ""
     for etiqueta, url in (drive_links or []):
         botones += (
             '<tr><td colspan="2" style="padding:8px 0;text-align:center;">'
-            f'<a href="{_h.escape(url, quote=True)}" style="display:inline-block;background-color:#9B7B3A;'
+            f'<a href="{_h.escape(url, quote=True)}" style="display:inline-block;background-color:#1F8A99;'
             'color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;'
-            'text-decoration:none;padding:12px 28px;border-radius:6px;">'
+            'text-decoration:none;padding:13px 30px;border-radius:24px;">'
             f'{_h.escape(etiqueta)} &#8594;</a></td></tr>')
         botones += (
             f'<tr><td colspan="2" style="padding:0 0 6px 0;text-align:center;font-family:Arial,Helvetica,sans-serif;'
             f'font-size:11px;color:#9a9a9a;word-break:break-all;">{_h.escape(url)}</td></tr>')
     titulo = _h.escape(lineas[0]) if lineas else ""
-    return f'''<div style="background-color:#F7F4EF;padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border:1px solid #E8E2D5;border-radius:10px;background:#ffffff;overflow:hidden;">
-<tr><td style="background-color:#9B7B3A;padding:22px 24px;text-align:center;">
-<img src="cid:logo-hotel" alt="Hotel Príncipe" width="260" style="display:inline-block;max-width:260px;width:100%;height:auto;background:#ffffff;border-radius:8px;padding:8px 12px;" />
-<div style="font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#F3E9D2;margin-top:10px;letter-spacing:1px;">Barrio El Centro, La Ceiba, Atl&aacute;ntida &mdash; Honduras &bull; +504 2443-0516</div>
+    return f'''<div style="background-color:#EEF2F3;padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-radius:14px;background:#ffffff;overflow:hidden;box-shadow:0 2px 8px rgba(18,51,59,0.08);">
+<tr><td style="background-color:#1F8A99;height:6px;line-height:6px;font-size:6px;">&nbsp;</td></tr>
+<tr><td style="background-color:#FFFFFF;padding:30px 24px 22px 24px;text-align:center;border-bottom:1px solid #E4ECEE;">
+<img src="cid:logo-hotel" alt="Hotel Pr&iacute;ncipe" width="300" style="display:inline-block;max-width:300px;width:80%;height:auto;" />
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6B8A91;margin-top:14px;letter-spacing:0.5px;">Barrio El Centro, La Ceiba, Atl&aacute;ntida &mdash; Honduras &bull; +504 2443-0516</div>
 </td></tr>
-<tr><td style="padding:22px 26px 6px 26px;">
-<div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;color:#9B7B3A;font-weight:bold;padding-bottom:14px;border-bottom:2px solid #F0EAE0;">{titulo}</div>
+<tr><td style="background-color:#F7FAFB;padding:20px 26px 14px 26px;border-bottom:1px solid #E4ECEE;">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#12333B;font-weight:bold;">{titulo}</div>
 </td></tr>
-<tr><td style="padding:10px 26px 24px 26px;">
+<tr><td style="padding:14px 26px 26px 26px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{inner}</table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding-top:12px;">{botones}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding-top:16px;">{botones}</table>
 </td></tr>
-<tr><td style="background-color:#F7F4EF;padding:14px 24px;text-align:center;border-top:1px solid #E8E2D5;">
-<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9a9a9a;">Correo generado autom&aacute;ticamente por el sistema del Hotel Pr&iacute;ncipe. No responda a este mensaje.</div>
+<tr><td style="background-color:#12333B;padding:14px 24px;text-align:center;">
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#8FB6BE;">Hotel Pr&iacute;ncipe &bull; La Ceiba, Honduras &mdash; correo generado autom&aacute;ticamente por el sistema. No responda a este mensaje.</div>
 </td></tr>
 </table>
 </div>'''
