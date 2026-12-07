@@ -26,9 +26,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Josefin+Sans:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/fonts/eb-garamond-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/lora-latin.woff2?v=20261201a" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css?v=20261130a">
   <link rel="stylesheet" href="/css/trabajo.css?v=20261130a">
   <script type="application/ld+json">
@@ -48,7 +47,10 @@
   <header class="nav" id="nav">
     <div class="wrap nav-inner">
       <a class="nav-logo" href="/" aria-label="Hotel Príncipe — inicio">
-        <img src="/assets/images/logo-hotel-principe.png" alt="Hotel Príncipe" width="141" height="52">
+        <picture>
+          <source type="image/webp" srcset="/assets/images/logo-hotel-principe.webp?v=20261207a">
+          <img src="/assets/images/logo-hotel-principe.png?v=20261207a" alt="Hotel Príncipe" width="141" height="52">
+        </picture>
       </a>
       <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
         <span></span><span></span><span></span>

@@ -70,6 +70,7 @@ SMTP_PORT = int(cfg("SMTP_PORT", "587"))
 SMTP_USER = cfg("SMTP_USERNAME", "")
 SMTP_PASS = cfg("SMTP_APP_PASSWORD", "")
 MAIL_TO = cfg("MAIL_TO", "admin@hotelprincipelcb.com")
+MAIL_RECIPIENTS = [a.strip() for a in MAIL_TO.split(",") if a.strip()]
 MAIL_FROM_NAME = cfg("MAIL_FROM_NAME", "Hotel Príncipe")
 DATA_DIR = BASE_DIR / cfg("DATA_DIR", "data")
 DB_PATH = DATA_DIR / "reservas.sqlite3"
@@ -490,7 +491,7 @@ def _smtp_send(asunto, lineas, adjuntos=None, drive_links=None):
     from email.utils import formataddr
     msg = MIMEMultipart("related")
     msg["From"] = formataddr((MAIL_FROM_NAME, SMTP_USER))
-    msg["To"] = MAIL_TO
+    msg["To"] = ", ".join(MAIL_RECIPIENTS)
     msg["Subject"] = asunto
     alt = MIMEMultipart("alternative")
     alt.attach(MIMEText("\n".join(lineas), "plain", "utf-8"))
@@ -521,7 +522,7 @@ def _smtp_send(asunto, lineas, adjuntos=None, drive_links=None):
             srv.starttls(context=ssl.create_default_context())
             srv.ehlo()
             srv.login(SMTP_USER, SMTP_PASS)
-            srv.sendmail(SMTP_USER, [MAIL_TO], msg.as_string())
+            srv.sendmail(SMTP_USER, MAIL_RECIPIENTS, msg.as_string())
         print(f"[MAIL] enviado: {asunto} ({len(adjuntos or [])} adjuntos)", flush=True)
         return True
     except Exception as exc:
