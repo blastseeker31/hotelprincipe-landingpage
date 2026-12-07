@@ -97,6 +97,16 @@ SUBMISSIONS_DIR = DATA_DIR / "submissions"
 GDRIVE_BASE = "gdrive:Postulaciones Hotel Príncipe"
 GDRIVE_CARPETAS = {"recepcion": "Recepcionista", "limpieza": "Limpieza"}
 RCLONE_CONFIG = cfg("RCLONE_CONFIG", "/config/rclone/rclone.conf")
+
+# Preguntas abiertas del formulario (texto exacto) — dan contexto en ficha PDF y email
+PREGUNTAS_ABIERTAS = {
+    "situacional_recepcion": "Imagine que un huésped llega cansado del viaje y su habitación aún no está lista. ¿Qué acciones tomaría para que se sienta bienvenido y atendido mientras espera?",
+    "situacional_limpieza": "Imagine que mientras limpia una habitación encuentra dinero, joyas o documentos olvidados por un huésped. ¿Qué hace paso a paso y por qué?",
+    "revision_habitacion": "Para usted, ¿qué debe revisarse antes de dar una habitación por lista para recibir a un huésped?",
+    "detalle_exp_atencion": "Detalle dónde y por cuánto tiempo ha trabajado en atención al cliente u hotelería.",
+    "detalle_exp_limpieza": "Detalle dónde y por cuánto tiempo ha trabajado en limpieza.",
+    "detalle_idiomas": "¿Cuál o cuáles idiomas domina?",
+}
 SOLICITUD_LIMITS = {
     "nombre": 120, "telefono": 9,
     "email": 100, "residencia": 150, "pregunta_situacional": 1500,
@@ -528,8 +538,8 @@ def notificar_email(asunto, lineas):
 # Resumen de solicitud en PDF (stdlib puro — generador PDF mínimo)
 # ---------------------------------------------------------------------------
 
-def _generar_resumen_pdf(lineas):
-    """Genera un PDF con la información del formulario. Stdlib puro."""
+def _generar_pdf_plano(lineas):
+    """Generador PDF stdlib puro, sin branding — solo como fallback si falta reportlab."""
     import textwrap
     out = []          # líneas ya envueltas
     for ln in lineas:
@@ -611,6 +621,179 @@ def _generar_resumen_pdf(lineas):
     return pdf
 
 
+def _generar_resumen_pdf(datos, sid, fecha=None):
+    """Ficha de solicitud con branding del hotel (reportlab): logo, paleta teal/oro,
+    preguntas abiertas con su texto completo. Devuelve bytes del PDF."""
+    try:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.enums import TA_CENTER
+        from reportlab.lib import colors
+        from reportlab.platypus import (BaseDocTemplate, Frame, PageTemplate,
+                                        Paragraph, Spacer, Table, TableStyle,
+                                        Image as RLImage)
+    except ImportError:
+        print(f"[PDF] reportlab no disponible — ficha plana para #{sid}", flush=True)
+        return _generar_pdf_plano(_lineas_solicitud(datos, sid, include_cv_note=False, fecha=fecha))
+    import io
+    from xml.sax.saxutils import escape as _x
+
+    TEAL = colors.HexColor("#1F8A99")
+    DARK = colors.HexColor("#12333B")
+    GRAY = colors.HexColor("#6B8A91")
+    LIGHT = colors.HexColor("#F7FAFB")
+    GOLD = colors.HexColor("#9B7B3A")
+    BORDER = colors.HexColor("#E4ECEE")
+    PW, PH = A4
+    etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
+    if fecha is None:
+        fecha = datos.get("created_at") or datetime.now(HN_TZ).strftime("%Y-%m-%d %H:%M")
+    fecha = str(fecha).replace("T", " ")[:16]
+
+    def _deco(canvas, doc):
+        canvas.saveState()
+        canvas.setFillColor(TEAL); canvas.rect(0, PH - 6, PW, 6, stroke=0, fill=1)
+        canvas.setFillColor(GOLD); canvas.rect(0, PH - 8.5, PW, 2.5, stroke=0, fill=1)
+        canvas.setStrokeColor(GOLD); canvas.setLineWidth(0.7)
+        canvas.line(42, 50, PW - 42, 50)
+        canvas.setFont("Helvetica", 7.5); canvas.setFillColor(DARK)
+        canvas.drawCentredString(PW / 2, 40, "Hotel Pr\u00edncipe \u2014 Barrio El Centro, La Ceiba, Atl\u00e1ntida, Honduras")
+        canvas.drawCentredString(PW / 2, 30, "+504 2443-0516  \u2022  hotelprincipelcb.com  \u2022  Solicitud #%s  \u2022  P\u00e1gina %d" % (sid, doc.page))
+        canvas.restoreState()
+
+    buf = io.BytesIO()
+    doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=42, rightMargin=42,
+                          topMargin=26, bottomMargin=60,
+                          title=f"Solicitud de empleo #{sid} \u2014 Hotel Pr\u00edncipe",
+                          author="Hotel Pr\u00edncipe")
+    doc.addPageTemplates([PageTemplate(
+        id="hp", frames=[Frame(42, 60, PW - 84, PH - 26 - 60, id="fr")], onPage=_deco)])
+
+    story = []
+    logo = BASE_DIR / "assets" / "images" / "logo-pdf.jpg"
+    if not logo.is_file():
+        logo = BASE_DIR / "assets" / "images" / "logo-email.png"
+    if logo.is_file():
+        img = RLImage(str(logo), width=190, height=190 * 236 / 640)
+        img.hAlign = "CENTER"
+        story += [Spacer(1, 10), img, Spacer(1, 12)]
+
+    story += [
+        Paragraph("SOLICITUD DE EMPLEO", ParagraphStyle(
+            "tit", fontName="Helvetica-Bold", fontSize=17, textColor=DARK,
+            alignment=TA_CENTER, spaceAfter=3)),
+        Paragraph(f"Puesto: <b>{_x(etiqueta)}</b>&nbsp;&nbsp;\u2022&nbsp;&nbsp;Folio N.\u00ba {sid}&nbsp;&nbsp;\u2022&nbsp;&nbsp;Recibida: {_x(fecha)}",
+                  ParagraphStyle("sub", fontName="Helvetica", fontSize=9.5, textColor=GRAY, alignment=TA_CENTER)),
+        Spacer(1, 8),
+    ]
+    gold = Table([[""]], colWidths=[PW - 84], rowHeights=[2])
+    gold.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), GOLD),
+                              ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                              ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story += [gold, Spacer(1, 4)]
+
+    sec_style = ParagraphStyle("sec", fontName="Helvetica-Bold", fontSize=10, textColor=TEAL,
+                               spaceBefore=12, spaceAfter=5)
+    key_style = ParagraphStyle("k", fontName="Helvetica", fontSize=9.5, textColor=GRAY, leading=13)
+    val_style = ParagraphStyle("v", fontName="Helvetica-Bold", fontSize=9.5, textColor=DARK, leading=13)
+    q_style = ParagraphStyle("q", fontName="Helvetica-Oblique", fontSize=9, textColor=GRAY, leading=12.5)
+    a_style = ParagraphStyle("a", fontName="Helvetica", fontSize=9.5, textColor=DARK, leading=14)
+
+    def seccion(titulo, pares):
+        pares = [(k, v) for k, v in pares if v not in (None, "")]
+        if not pares:
+            return
+        story.append(Paragraph(_x(titulo.upper()), sec_style))
+        rows = [[Paragraph(_x(k), key_style), Paragraph(_x(str(v)), val_style)] for k, v in pares]
+        t = Table(rows, colWidths=[(PW - 84) * 0.40, (PW - 84) * 0.60])
+        t.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("LINEBELOW", (0, 0), (-1, -2), 0.5, BORDER),
+        ]))
+        story.append(t)
+
+    def abierta(pregunta, respuesta):
+        if not respuesta:
+            return
+        box = Table([[Paragraph(f"<b>Pregunta:</b> <i>{_x(pregunta)}</i>", q_style)],
+                     [Paragraph(f"<b>Respuesta:</b> {_x(str(respuesta))}", a_style)]],
+                    colWidths=[PW - 84])
+        box.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), LIGHT),
+            ("BOX", (0, 0), (-1, -1), 0.7, BORDER),
+            ("LINEBEFORE", (0, 0), (0, -1), 2.5, TEAL),
+            ("TOPPADDING", (0, 0), (-1, 0), 7), ("BOTTOMPADDING", (0, 0), (-1, 0), 2),
+            ("TOPPADDING", (0, 1), (-1, 1), 2), ("BOTTOMPADDING", (0, 1), (-1, 1), 7),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ]))
+        story.append(Spacer(1, 7))
+        story.append(box)
+
+    h = _hum
+    seccion("Datos personales", [
+        ("Nombre completo", datos.get("nombre")),
+        ("Sexo", h(datos.get("sexo"))),
+        ("Edad", f"{datos.get('edad')} a\u00f1os"),
+        ("Tel\u00e9fono", datos.get("telefono")),
+        ("Correo electr\u00f3nico", datos.get("email")),
+        ("Lugar de residencia", datos.get("residencia")),
+    ])
+    seccion("Formaci\u00f3n acad\u00e9mica", [
+        ("Nivel acad\u00e9mico", h(datos.get("nivel_academico"))),
+        ("\u00c1rea de estudio", datos.get("area_estudio")),
+    ])
+    if datos.get("puesto") == "limpieza":
+        seccion("Experiencia en limpieza", [
+            ("\u00bfTiene experiencia en limpieza?", h(datos.get("exp_limpieza"))),
+        ])
+        abierta(PREGUNTAS_ABIERTAS["detalle_exp_limpieza"], datos.get("detalle_exp_limpieza"))
+        seccion("Habilidades y disponibilidad", [
+            ("Productos de limpieza y desinfecci\u00f3n", h(datos.get("productos_limpieza"))),
+            ("\u00bfAcepta turnos rotativos?", h(datos.get("disponibilidad_rotativa"))),
+            ("\u00bfPuede realizar esfuerzo f\u00edsico?", h(datos.get("esfuerzo_fisico"))),
+        ])
+        if datos.get("revision_habitacion"):
+            story.append(Paragraph("REVISI\u00d3N DE HABITACI\u00d3N", sec_style))
+        abierta(PREGUNTAS_ABIERTAS["revision_habitacion"], datos.get("revision_habitacion"))
+    else:
+        seccion("Perfil profesional", [
+            ("Manejo de ofim\u00e1tica (Excel/Word)", h(datos.get("manejo_ofimatica"))),
+            ("\u00bfExperiencia en atenci\u00f3n al cliente?", h(datos.get("exp_atencion"))),
+        ])
+        abierta(PREGUNTAS_ABIERTAS["detalle_exp_atencion"], datos.get("detalle_exp_atencion"))
+        seccion("Disponibilidad e idiomas", [
+            ("\u00bfExperiencia en cuadre de caja?", h(datos.get("exp_cuadre_caja"))),
+            ("\u00bfAcepta turnos rotativos?", h(datos.get("disponibilidad_rotativa"))),
+            ("\u00bfDomina otros idiomas?", h(datos.get("idiomas"))),
+        ])
+        abierta(PREGUNTAS_ABIERTAS["detalle_idiomas"], datos.get("detalle_idiomas"))
+    story.append(Paragraph("PRUEBA SITUACIONAL", sec_style))
+    preg_sit = (PREGUNTAS_ABIERTAS["situacional_limpieza"] if datos.get("puesto") == "limpieza"
+                else PREGUNTAS_ABIERTAS["situacional_recepcion"])
+    abierta(preg_sit, datos.get("pregunta_situacional"))
+    story.append(Spacer(1, 16))
+    story.append(Paragraph(
+        "El curr\u00edculum del candidato contin\u00faa en las p\u00e1ginas siguientes de este documento.",
+        ParagraphStyle("nota", fontName="Helvetica-Oblique", fontSize=9, textColor=GRAY, alignment=TA_CENTER)))
+    doc.build(story)
+    return buf.getvalue()
+
+
+def _unir_con_cv(ficha_bytes, cv_path):
+    """Une la ficha (bytes) + el CV del candidato en un solo PDF."""
+    from pypdf import PdfReader, PdfWriter
+    import io
+    writer = PdfWriter()
+    for reader in (PdfReader(io.BytesIO(ficha_bytes)), PdfReader(str(cv_path))):
+        for pg in reader.pages:
+            writer.add_page(pg)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
 def _slug(nombre, max_len=60):
     s = re.sub(r"[^\w\s-]", "", nombre or "candidato", flags=re.UNICODE).strip()
     s = re.sub(r"[\s_]+", "_", s)
@@ -629,21 +812,27 @@ def publicar_solicitud_gdrive(datos, sid):
     slug = _slug(datos.get("nombre", ""))
     env = {**os.environ, "RCLONE_CONFIG": RCLONE_CONFIG}
 
-    # 1) PDF resumen con la info del formulario
-    resumen_lineas = _lineas_solicitud(datos, sid, include_cv_note=False)
+    # 1) PDF unificado: ficha con branding + CV del candidato en un solo archivo
     resumen_local = SUBMISSIONS_DIR / f"Solicitud_{sid}_{slug}.pdf"
     try:
-        resumen_local.write_bytes(_generar_resumen_pdf(resumen_lineas))
+        ficha = _generar_resumen_pdf(datos, sid)
+        if cv_local.is_file():
+            try:
+                resumen_local.write_bytes(_unir_con_cv(ficha, cv_local))
+            except Exception as exc:
+                print(f"[GDRIVE] fallo uniendo ficha+CV #{sid} ({exc}) — solo ficha", flush=True)
+                resumen_local.write_bytes(ficha)
+        else:
+            resumen_local.write_bytes(ficha)
         resumen_local.chmod(0o600)
     except Exception as exc:
         print(f"[GDRIVE] error generando PDF resumen #{sid}: {exc}", flush=True)
         return None, carpeta
 
-    # 2) subir ambos archivos y obtener links compartibles
+    # 2) subir el PDF unificado y obtener link compartible
     subidos = []
     for local, nombre_remoto in (
         (resumen_local, f"Solicitud_{sid}_{slug}.pdf"),
-        (cv_local, f"CV_{sid}_{slug}.pdf"),
     ):
         if not local.is_file():
             print(f"[GDRIVE] falta archivo local {local} — se omite", flush=True)
@@ -666,14 +855,17 @@ def publicar_solicitud_gdrive(datos, sid):
     return subidos, carpeta
 
 
-def _lineas_solicitud(datos, sid, include_cv_note=True):
-    """Construye las líneas completas de una solicitud (para email y PDF)."""
+def _lineas_solicitud(datos, sid, include_cv_note=True, fecha=None):
+    """Construye las líneas completas de una solicitud (para email y PDF).
+    Las preguntas abiertas incluyen el texto de la pregunta para dar contexto."""
     etiqueta = "Personal de limpieza" if datos.get("puesto") == "limpieza" else "Recepcionista"
+    if fecha is None:
+        fecha = datetime.now(HN_TZ).strftime("%d/%m/%Y %H:%M")
     lineas = [
         "NUEVA SOLICITUD DE EMPLEO — Hotel Príncipe",
         f"ID de solicitud: {sid}",
         f"Puesto solicitado: {etiqueta}",
-        f"Fecha de recepción: {datetime.now(HN_TZ).strftime('%d/%m/%Y %H:%M')}",
+        f"Fecha de recepción: {fecha}",
         "— DATOS PERSONALES —",
         f"Nombre completo: {datos['nombre']}",
         f"Sexo: {_hum(datos.get('sexo'))}",
@@ -692,14 +884,17 @@ def _lineas_solicitud(datos, sid, include_cv_note=True):
             f"¿Tiene experiencia en limpieza?: {_hum(datos.get('exp_limpieza'))}",
         ]
         if datos.get("detalle_exp_limpieza"):
-            lineas.append(f"Detalle de la experiencia: {datos['detalle_exp_limpieza']}")
+            lineas.append(f"Pregunta: {PREGUNTAS_ABIERTAS['detalle_exp_limpieza']}")
+            lineas.append(f"Respuesta: {datos['detalle_exp_limpieza']}")
         lineas += [
             f"Conocimiento de productos de limpieza: {_hum(datos.get('productos_limpieza'))}",
             f"¿Acepta turnos rotativos?: {_hum(datos.get('disponibilidad_rotativa'))}",
             f"¿Puede realizar esfuerzo físico?: {_hum(datos.get('esfuerzo_fisico'))}",
         ]
         if datos.get("revision_habitacion"):
-            lineas += ["— REVISIÓN DE HABITACIÓN —", f"{datos['revision_habitacion']}"]
+            lineas += ["— REVISIÓN DE HABITACIÓN —",
+                       f"Pregunta: {PREGUNTAS_ABIERTAS['revision_habitacion']}",
+                       f"Respuesta: {datos['revision_habitacion']}"]
     else:
         lineas += [
             "— PERFIL PROFESIONAL —",
@@ -707,17 +902,23 @@ def _lineas_solicitud(datos, sid, include_cv_note=True):
             f"¿Experiencia en atención al cliente?: {_hum(datos.get('exp_atencion'))}",
         ]
         if datos.get("detalle_exp_atencion"):
-            lineas.append(f"Detalle de la experiencia: {datos['detalle_exp_atencion']}")
+            lineas.append(f"Pregunta: {PREGUNTAS_ABIERTAS['detalle_exp_atencion']}")
+            lineas.append(f"Respuesta: {datos['detalle_exp_atencion']}")
         lineas += [
             f"¿Experiencia en cuadre de caja?: {_hum(datos.get('exp_cuadre_caja'))}",
             f"¿Acepta turnos rotativos?: {_hum(datos.get('disponibilidad_rotativa'))}",
             f"¿Domina otros idiomas?: {_hum(datos.get('idiomas'))}",
         ]
         if datos.get("detalle_idiomas"):
-            lineas.append(f"Idiomas que domina: {datos['detalle_idiomas']}")
-    lineas += ["— PRUEBA SITUACIONAL —", f"{datos['pregunta_situacional']}"]
+            lineas.append(f"Pregunta: {PREGUNTAS_ABIERTAS['detalle_idiomas']}")
+            lineas.append(f"Respuesta: {datos['detalle_idiomas']}")
+    _preg_sit = (PREGUNTAS_ABIERTAS["situacional_limpieza"] if datos.get("puesto") == "limpieza"
+                 else PREGUNTAS_ABIERTAS["situacional_recepcion"])
+    lineas += ["— PRUEBA SITUACIONAL —",
+               f"Pregunta: {_preg_sit}",
+               f"Respuesta: {datos['pregunta_situacional']}"]
     if include_cv_note:
-        lineas.append("El currículum (PDF) se adjunta a este correo y queda guardado en Google Drive.")
+        lineas.append("El PDF adjunto contiene la ficha del candidato con su currículum unificado al final, y queda guardado en Google Drive.")
     return lineas
 
 
@@ -786,10 +987,7 @@ def notificar_solicitud(datos, sid):
         for nombre, url, local in (subidos or []):
             adjuntos.append((nombre, local))
             if url:
-                if nombre.startswith("CV_"):
-                    drive_links.append((f"Ver CV en Google Drive ({carpeta})", url))
-                else:
-                    drive_links.append((f"Ver ficha de solicitud en Google Drive ({carpeta})", url))
+                drive_links.append((f"Ver solicitud completa en Google Drive ({carpeta})", url))
         if not drive_links:
             lineas.append("⚠️ No se pudo subir a Google Drive; los PDF adjuntos son la copia local.")
     except Exception as exc:
